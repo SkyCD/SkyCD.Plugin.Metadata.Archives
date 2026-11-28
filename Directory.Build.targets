@@ -1,0 +1,25 @@
+<Project>
+    <PropertyGroup Condition="'$(IsPackable)' != 'false'">
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackPluginRuntimeFiles</TargetsForTfmSpecificContentInPackage>
+    </PropertyGroup>
+    <ItemGroup Condition="Exists('Assets/icon.ico')">
+        <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico" />
+    </ItemGroup>
+    <Target Name="PackPluginRuntimeFiles">
+        <ItemGroup>
+            <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)*NOTICE.txt"
+                                    PackagePath="lib/$(TargetFramework)/" />
+            <!-- SkyCD supplies the SDK and Avalonia control types used in configuration pages. -->
+            <TfmSpecificPackageFile Include="$(TargetDir)*.dll"
+                                    Exclude="$(TargetPath);$(TargetDir)SkyCD.SDK.dll;$(TargetDir)Avalonia*.dll;$(TargetDir)OpenCvSharpExtern.dll;$(TargetDir)opencv_videoio_ffmpeg*.dll"
+                                    PackagePath="lib/$(TargetFramework)/" />
+            <!-- Ship desktop assets and portable fallbacks. Static libraries and debug symbols are build inputs. -->
+            <PluginRuntimeFile Include="$(TargetDir)runtimes/**/*"
+                               Exclude="$(TargetDir)runtimes/**/*.pdb;$(TargetDir)runtimes/**/*.a;$(TargetDir)runtimes/**/*.lib" />
+            <TfmSpecificPackageFile Include="@(PluginRuntimeFile)"
+                                    Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(PluginRuntimeFile.RecursiveDir)', '^(win(-x64|-arm64)?|linux(-x64|-arm64)?|osx(-x64|-arm64)?)[/\\]'))"
+                                    PackagePath="lib/$(TargetFramework)/runtimes/%(PluginRuntimeFile.RecursiveDir)" />
+        </ItemGroup>
+    </Target>
+</Project>

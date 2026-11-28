@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "Hst.Compression": {
+        "type": "Direct",
+        "requested": "[1.0.104, )",
+        "resolved": "1.0.104",
+        "contentHash": "wvhQtaaUfWRsTd/jEjPi3ZE2PHFgPtJX2XeZDhJvzt5TEce79AN2U/B7+ZdULX4AZwKaH5Tq1MSyl2vJMAAdlQ==",
+        "dependencies": {
+          "Hst.Core": "1.0.104"
+        }
+      },
+      "RecursiveAI.OneArchive": {
+        "type": "Direct",
+        "requested": "[1.2.0, )",
+        "resolved": "1.2.0",
+        "contentHash": "XqhfMf58jY5Yd9VO7V6zDmnTxmdvr0iZbBI1UizriuK4SxWqSBNEYN3+9A/2Zehj1kQkVeJ+XHy8R6Fns/1DBQ==",
+        "dependencies": {
+          "RecursiveAI.OneCompress": "1.2.0"
+        }
+      },
+      "SharpCompress": {
+        "type": "Direct",
+        "requested": "[0.50.8, )",
+        "resolved": "0.50.8",
+        "contentHash": "Loy3gexDEO3smsiokv3553wNDAhWfa6y4f2B8q6Bstc9Xdnmw9nbZtOrlw6YvSbJy6O2yyMgWFINgCazRPZejA=="
+      },
+      "SkyCD.SDK": {
+        "type": "Direct",
+        "requested": "[3.0.0-alpha.2, 3.0.0-alpha.2]",
+        "resolved": "3.0.0-alpha.2",
+        "contentHash": "fxJSzGteGzMd6jW76KOriqaofaYPJWy8DXYvYyxfTkAnhNl7Jd9QYtjOX97Ewe2/mcbX094dQbfdp4G4c/2Ylg=="
+      },
+      "Hst.Core": {
+        "type": "Transitive",
+        "resolved": "1.0.104",
+        "contentHash": "r1QAOi2QaoP7Gfus2QW3W7+Zub4kguBMLiHY9EOgEG0HqK/Zb43aDHRUcz5WDRuB2vhHRANOvQW2wAF1tcQLdQ=="
+      },
+      "RecursiveAI.OneCompress": {
+        "type": "Transitive",
+        "resolved": "1.2.0",
+        "contentHash": "FjF0m6mI8qSvyytDkynJxWSZ6kNU6lE+sHqs6qa6N05gUCSzOkK1gCCvpRtpO9FGG8IJlo2JdH/9gRPBoQG9sg=="
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
+        <PackageReference Include="Hst.Compression" Version="1.0.104"/>
+        <PackageReference Include="RecursiveAI.OneArchive" Version="1.2.0"/>
+        <PackageReference Include="SharpCompress" Version="0.50.8"/>
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Shared with the disk image plugin: one extraction workspace and source buffer per index run. -->
+        <!-- Shared with the host and the disk image plugin: package and archive entry paths use the same rules. -->
+    </ItemGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <Company>SkyCD</Company>
+        <Authors>SkyCD</Authors>
+        <AssemblyTitle>Archive Contents</AssemblyTitle>
+        <Description>Contributes the entries of supported archives as scan work items so metadata providers can inspect them.</Description>
+    </PropertyGroup>
+    <ItemGroup>
+        <AssemblyMetadata Include="AuthorUrl" Value="https://sourceforge.net/projects/skycd/"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="SkyCD.Plugin.Metadata.Archives.Tests"/>
+    </ItemGroup>
+    <PropertyGroup>
+        <Version>0.1.0</Version>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.Archives</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.Archives</RepositoryUrl>
+    </PropertyGroup>
+    <ItemGroup>
+        <None Include="../../README.md;../../LICENSE;../../NOTICE-SkyCD-BSD-2-Clause.txt" Pack="true" PackagePath="/" />
+    </ItemGroup>
+</Project>
