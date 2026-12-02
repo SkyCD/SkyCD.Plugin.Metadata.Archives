@@ -21,6 +21,8 @@ public sealed class TarMetadataWorkItemProviderTests
     [Theory]
     [InlineData(false, "sample.tar")]
     [InlineData(true, "sample.tar.gz")]
+    [InlineData(true, "sample.tar.gzip")]
+    [InlineData(true, "sample.tgz")]
     public async Task GetWorkItemsAsync_ExtractsSafeEntries_AndSkipsUnsafePaths(bool gzip, string fileName)
     {
         using var tar = CreateTar(gzip,
@@ -49,6 +51,25 @@ public sealed class TarMetadataWorkItemProviderTests
         Assert.False(File.Exists(fullPath));
         Assert.False(Directory.Exists(Path.GetDirectoryName(fullPath)));
         Assert.False(File.Exists(Path.Combine(Path.GetTempPath(), "escape.txt")));
+    }
+
+    [Theory]
+    [InlineData("nested.tbz2", "nested.tbz2")]
+    [InlineData("nested.tbz2", "nested.tbz")]
+    [InlineData("nested.tbz2", "nested.tar.bz2")]
+    [InlineData("nested.tbz2", "nested.tar.bz")]
+    [InlineData("nested.txz", "nested.txz")]
+    [InlineData("nested.txz", "nested.tar.xz")]
+    [InlineData("nested.tzst", "nested.tzst")]
+    [InlineData("nested.tzst", "nested.TAR.ZST")]
+    public async Task CompressedTarDispatchedToIndividualMembers(string fixture, string fileName)
+    {
+        using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Tar", fixture));
+        await using var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(source, fileName));
+
+        var item = Assert.Single(set.Items);
+        Assert.Equal("nested/Example.cs", item.Name);
+        Assert.Equal("public sealed class Example { }", await ReadItemAsync(item));
     }
 
     [Fact]
