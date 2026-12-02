@@ -54,8 +54,8 @@ public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider
         LastDiagnostics = [];
 
         if (HasExtension(request.FileName, ".tar")
-            || IsTarCompoundName(request.FileName)
-            || IsTarCompoundName(request.SourcePath))
+            || TarMetadataWorkItems.IsCompressedTarName(request.FileName)
+            || TarMetadataWorkItems.IsCompressedTarName(request.SourcePath))
         {
             return await TarMetadataWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
         }
@@ -154,23 +154,16 @@ public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider
         EndsWith(fileName, ".lha") || EndsWith(fileName, ".lzh");
 
     private static bool IsBzip2File(string fileName) =>
-        EndsWith(fileName, ".bz2") || EndsWith(fileName, ".bz") || EndsWith(fileName, ".tbz")
-        || EndsWith(fileName, ".tbz2");
+        EndsWith(fileName, ".bz2") || EndsWith(fileName, ".bz");
 
     private static bool IsGzipFile(string fileName) =>
-        (EndsWith(fileName, ".gz") || EndsWith(fileName, ".gzip"))
-        && !EndsWith(fileName, ".tar.gz")
-        && !EndsWith(fileName, ".tar.gzip");
+        EndsWith(fileName, ".gz") || EndsWith(fileName, ".gzip");
 
     private static bool IsXzFile(string fileName) =>
-        EndsWith(fileName, ".xz") || EndsWith(fileName, ".txz");
+        EndsWith(fileName, ".xz");
 
     private static bool IsZstdFile(string fileName) =>
-        EndsWith(fileName, ".zst") || EndsWith(fileName, ".tzst");
-
-    private static bool IsTarCompoundName(string? fileName) =>
-        !string.IsNullOrWhiteSpace(fileName)
-        && (EndsWith(fileName, ".tar.gz") || EndsWith(fileName, ".tgz"));
+        EndsWith(fileName, ".zst");
 
     private static bool EndsWith(string fileName, string suffix) =>
         fileName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase);

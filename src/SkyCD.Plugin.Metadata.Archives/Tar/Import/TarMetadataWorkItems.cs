@@ -6,6 +6,10 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
+using SharpCompress.Common;
+using SharpCompress.Compressors.BZip2;
+using SharpCompress.Compressors.Xz;
+using SharpCompress.Compressors.ZStandard;
 using SkyCD.PackagePaths;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
@@ -22,6 +26,8 @@ internal static class TarMetadataWorkItems
 {
     private const int CopyBufferBytes = 81_920;
 
+    public static bool IsCompressedTarName(string? fileName) => GetCompression(fileName) is not null;
+
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
@@ -37,14 +43,15 @@ internal static class TarMetadataWorkItems
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
             await using var bufferedSource = await BufferSourceAsync(source, workspace.Root, cancellationToken)
                 .ConfigureAwait(false);
-            using var tarStream = PrepareStream(bufferedSource);
-            var reader = new TarReader(tarStream, leaveOpen: true);
+            using var tarStream = PrepareStream(bufferedSource,
+                GetCompression(request.FileName) ?? GetCompression(request.SourcePath));
+            await using var reader = new TarReader(tarStream, leaveOpen: true);
 
             var items = new List<IndexWorkItem>();
             var budget = new ExtractionBudget();
             var index = 0;
 
-            while (reader.GetNextEntry(copyData: false) is { } entry)
+            while (await reader.GetNextEntryAsync(copyData: false, cancellationToken).ConfigureAwait(false) is { } entry)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (++index > limits.MaxEntries)
@@ -171,10 +178,34 @@ internal static class TarMetadataWorkItems
             cancellationToken).ConfigureAwait(false);
     }
 
-    private static Stream PrepareStream(Stream seekable) =>
-        IsGzip(seekable)
-            ? new GZipStream(seekable, CompressionMode.Decompress, leaveOpen: false)
-            : seekable;
+    private static TarCompression? GetCompression(string? fileName)
+    {
+        return Path.GetExtension(fileName)?.ToLowerInvariant() switch
+        {
+            ".tgz" => TarCompression.Gzip,
+            ".tbz" or ".tbz2" => TarCompression.Bzip2,
+            ".txz" => TarCompression.Xz,
+            ".tzst" => TarCompression.Zstd,
+            ".gz" or ".gzip" when HasTarStem(fileName) => TarCompression.Gzip,
+            ".bz" or ".bz2" when HasTarStem(fileName) => TarCompression.Bzip2,
+            ".xz" when HasTarStem(fileName) => TarCompression.Xz,
+            ".zst" when HasTarStem(fileName) => TarCompression.Zstd,
+            _ => null
+        };
+    }
+
+    private static bool HasTarStem(string? fileName) =>
+        Path.GetFileNameWithoutExtension(fileName)?.EndsWith(".tar", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static Stream PrepareStream(Stream stream, TarCompression? compression) => compression switch
+    {
+        TarCompression.Gzip => new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true),
+        TarCompression.Bzip2 => BZip2Stream.Create(stream, SharpCompress.Compressors.CompressionMode.Decompress,
+            decompressConcatenated: true, leaveOpen: true, tolerateTruncatedStream: false),
+        TarCompression.Xz => new XZStream(stream),
+        TarCompression.Zstd => new DecompressionStream(stream, CopyBufferBytes, checkEndOfStream: true, leaveOpen: true),
+        _ => IsGzip(stream) ? new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true) : stream
+    };
 
     private static bool IsGzip(Stream stream)
     {
@@ -184,6 +215,8 @@ internal static class TarMetadataWorkItems
         stream.Position = position;
         return read == header.Length && header[0] == 0x1F && header[1] == 0x8B;
     }
+
+    private enum TarCompression { Gzip, Bzip2, Xz, Zstd }
 
     private static bool IsRegularFile(TarEntryType entryType) =>
         entryType is TarEntryType.RegularFile or TarEntryType.V7RegularFile or TarEntryType.ContiguousFile;
@@ -219,7 +252,7 @@ internal static class TarMetadataWorkItems
 
     private static bool IsArchiveFailure(Exception exception) =>
         exception is InvalidDataException or IOException or NotSupportedException or ArgumentException
-            or FormatException or OverflowException;
+            or FormatException or OverflowException or InvalidOperationException or SharpCompressException;
 
     private sealed class ExtractionBudget
     {
