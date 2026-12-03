@@ -21,7 +21,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: SkyCD/marketplace-feed-action/.github/workflows/publish.yml@bdce846b14732145a4b7b5ed5fbde449c5742f1c
+    uses: SkyCD/marketplace-feed-action/.github/workflows/publish.yml@main
     with:
       publish: true
       display-name: 'Archive Contents'
