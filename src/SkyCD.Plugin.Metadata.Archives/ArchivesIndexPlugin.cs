@@ -21,6 +21,8 @@ using SkyCD.Plugin.Metadata.Archives.Zip.Import;
 using SkyCD.Plugin.Metadata.Archives.Zoo.Import;
 using SkyCD.Plugin.Metadata.Archives.Zstd.Import;
 
+using SkyCD.SDK.Capabilities.Logging;
+
 namespace SkyCD.Plugin.Metadata.Archives;
 
 /// <summary>
@@ -29,9 +31,13 @@ namespace SkyCD.Plugin.Metadata.Archives;
 /// one format reader per extension; readers extract into a temporary directory with bounded resource usage
 /// and the returned set removes those files when disposed.
 /// </summary>
-public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider
+public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider, IPluginLoggerConsumer
 {
     private readonly ArchiveIndexLimits limits;
+
+    private IPluginLogger? logger;
+
+    public void InitializeLogger(IPluginLogger logger) => this.logger = logger;
 
     public ArchivesIndexPlugin() : this(ArchiveIndexLimits.Default)
     {
@@ -104,6 +110,7 @@ public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider
         {
             var result = await CabIndexWorkItems.CreateAsync(request, limits, cancellationToken)
                 .ConfigureAwait(false);
+            LogSkippedEntries("CAB", result.Skipped.Select(entry => entry.Code));
             LastDiagnostics = result.Skipped
                 .Select(entry => string.IsNullOrEmpty(entry.Name)
                     ? $"{entry.Code}: {entry.Reason}"
@@ -119,7 +126,7 @@ public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider
 
         if (HasExtension(request.FileName, ".arc"))
         {
-            return ApplyDiagnostics(await ArcIndexWorkItems.CreateAsync(request, limits, cancellationToken)
+            return ApplyDiagnostics("ARC", await ArcIndexWorkItems.CreateAsync(request, limits, cancellationToken)
                 .ConfigureAwait(false));
         }
 
@@ -130,17 +137,31 @@ public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider
 
         if (HasExtension(request.FileName, ".ace"))
         {
-            return ApplyDiagnostics(await AceIndexWorkItems.CreateAsync(request, limits, cancellationToken)
+            return ApplyDiagnostics("ACE", await AceIndexWorkItems.CreateAsync(request, limits, cancellationToken)
                 .ConfigureAwait(false));
         }
 
         return IndexWorkItemSet.Empty;
     }
 
-    private IndexWorkItemSet ApplyDiagnostics(ArchiveIndexResult result)
+    private IndexWorkItemSet ApplyDiagnostics(string format, ArchiveIndexResult result)
     {
+        LogSkippedEntries(format, result.Skipped.Select(entry => entry.Code));
         LastDiagnostics = result.Skipped.Select(entry => entry.Describe()).ToList();
         return result.WorkItems;
+    }
+
+    private void LogSkippedEntries(string format, IEnumerable<string> codes)
+    {
+        if (logger?.IsEnabled(PluginLogLevel.Debug) != true)
+        {
+            return;
+        }
+
+        foreach (var group in codes.GroupBy(code => code, StringComparer.Ordinal))
+        {
+            logger.Log(PluginLogLevel.Debug, $"{format} indexing skipped {group.Count()} items ({group.Key}).");
+        }
     }
 
     private static bool HasExtension(string fileName, string extension) =>
