@@ -19,7 +19,7 @@
                                Exclude="$(TargetDir)runtimes/**/*.pdb;$(TargetDir)runtimes/**/*.a;$(TargetDir)runtimes/**/*.lib" />
             <TfmSpecificPackageFile Include="@(PluginRuntimeFile)"
                                     Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(PluginRuntimeFile.RecursiveDir)', '^(win(-x64|-arm64)?|linux(-x64|-arm64)?|osx(-x64|-arm64)?)[/\\]'))"
-                                    PackagePath="lib/$(TargetFramework)/runtimes/%(PluginRuntimeFile.RecursiveDir)" />
+                                    PackagePath="lib/$(TargetFramework)/runtimes/" />
         </ItemGroup>
     </Target>
 </Project>
