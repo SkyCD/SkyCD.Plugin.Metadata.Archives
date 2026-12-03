@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   release:
-    uses: SkyCD/SkyCD/.github/workflows/plugin-release.yml@5d035cb30df9f4950cfa3fd1b3629cd38dd43f6e
+    uses: SkyCD/SkyCD/.github/workflows/plugin-release.yml@main
     with:
       publish: true
       version: ${{ inputs.version || '' }}
