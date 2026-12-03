@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Indexing;
+using SkyCD.SDK.Capabilities.Logging;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Archives;
 using SkyCD.Plugin.Metadata.Archives.Ace.Tests;
@@ -117,11 +118,25 @@ public sealed class AceArchiveIndexTests
         await using var archive = AceTestArchiveBuilder.CreateEncrypted(("secret.txt", "hidden"));
 
         var plugin = new ArchivesIndexPlugin();
+        var logger = new RecordingLogger();
+        plugin.InitializeLogger(logger);
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "locked.ace"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
         Assert.StartsWith("ACE_ENCRYPTED", Assert.Single(plugin.LastDiagnostics));
+        Assert.Equal("ACE indexing skipped 1 items (ACE_ENCRYPTED).", Assert.Single(logger.Messages));
+    }
+
+    private sealed class RecordingLogger : IPluginLogger
+    {
+        public List<string> Messages { get; } = [];
+
+        public PluginLogLevel MinimumLevel => PluginLogLevel.Debug;
+
+        public bool IsEnabled(PluginLogLevel level) => level == PluginLogLevel.Debug;
+
+        public void Log(PluginLogLevel level, string message) => Messages.Add(message);
     }
 
     [Fact]

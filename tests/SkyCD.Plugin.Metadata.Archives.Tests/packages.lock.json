@@ -20,9 +20,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.2, 3.0.0-alpha.2]",
-        "resolved": "3.0.0-alpha.2",
-        "contentHash": "fxJSzGteGzMd6jW76KOriqaofaYPJWy8DXYvYyxfTkAnhNl7Jd9QYtjOX97Ewe2/mcbX094dQbfdp4G4c/2Ylg=="
+        "requested": "[3.0.0-alpha.8, 3.0.0-alpha.8]",
+        "resolved": "3.0.0-alpha.8",
+        "contentHash": "bh+fxtoR9cZtJlP2tjritU3j4ioTXhEeMsggc4LbtA1BP+cREYI3R4yWFSi8f5kum1UIQUCajkr4UYZC8f3aOA=="
       },
       "SkyCD.Testing": {
         "type": "Direct",
@@ -145,7 +145,7 @@
           "Hst.Compression": "[1.0.104, )",
           "RecursiveAI.OneArchive": "[1.2.0, )",
           "SharpCompress": "[0.50.8, )",
-          "SkyCD.SDK": "[3.0.0-alpha.2, 3.0.0-alpha.2]"
+          "SkyCD.SDK": "[3.0.0-alpha.8, 3.0.0-alpha.8]"
         }
       }
     }
