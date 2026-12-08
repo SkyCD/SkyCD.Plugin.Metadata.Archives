@@ -12,7 +12,6 @@ using SkyCD.PackagePaths;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Arj.Import;
 
@@ -34,17 +33,14 @@ internal static class ArjIndexWorkItems
 
         var workspace = temporaryFiles.CreateDirectory();
 
-        Stream? bufferedSource = null;
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            var archiveStream = source;
-            if (!source.CanSeek)
-            {
-                bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetFilePath(".skycd-arj-source"), cancellationToken).ConfigureAwait(false);
-                archiveStream = bufferedSource;
-            }
+            using var sourceLease = source.CanSeek
+                ? null
+                : await temporaryFiles.CopyFromAsync(source, ".skycd-arj-source", cancellationToken).ConfigureAwait(false);
+            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+            var archiveStream = bufferedSource ?? source;
 
             var items = await ExtractEntriesAsync(archiveStream, workspace.Path, limits, request.Progress, cancellationToken)
                 .ConfigureAwait(false);
@@ -69,10 +65,6 @@ internal static class ArjIndexWorkItems
         {
             workspace.Dispose();
             throw;
-        }
-        finally
-        {
-            bufferedSource?.Dispose();
         }
     }
 

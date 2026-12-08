@@ -197,11 +197,12 @@ public sealed class ArcArchiveIndexTests
     }
 
     [Fact]
-    public async Task GetWorkItemsAsync_NonSeekableSource_IsBufferedAndCleanedUp()
+    public async Task GetWorkItemsAsync_NonSeekableSource_ReleasesBufferBeforeExtractedItems()
     {
         using var archive = ArcTestArchiveBuilder.Create().AddStored("f.txt", "data").Build();
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
+        var temporaryFiles = new TestTemporaryFiles();
+        var set = await new ArchivesIndexPlugin(temporaryFiles).GetWorkItemsAsync(
             new IndexWorkItemRequest
             {
                 FileName = "sample.arc",
@@ -211,9 +212,9 @@ public sealed class ArcArchiveIndexTests
 
         var item = Assert.Single(set.Items);
         Assert.Equal("f.txt", item.Name);
-        var tempRoot = TempRootOf(set);
-        Assert.True(File.Exists(Path.Combine(tempRoot, ".skycd-arc-source")));
-        await DisposeAndAssertCleanupAsync(set, tempRoot, null);
+        var bufferedPath = Assert.IsType<string>(temporaryFiles.LastCopiedFilePath);
+        Assert.False(Directory.Exists(Path.GetDirectoryName(bufferedPath)));
+        await DisposeAndAssertCleanupAsync(set, TempRootOf(set), null);
     }
 
     [Fact]

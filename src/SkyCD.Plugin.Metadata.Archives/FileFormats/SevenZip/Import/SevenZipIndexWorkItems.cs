@@ -12,7 +12,6 @@ using SkyCD.PackagePaths;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.SevenZip.Import;
 
@@ -37,38 +36,35 @@ internal static class SevenZipIndexWorkItems
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var archive = OpenArchive(source, workspace.Path, out var ownedSource,
-                cancellationToken);
-            try
+            using var sourceLease = source.CanSeek
+                ? null
+                : await temporaryFiles.CopyFromAsync(source, ".skycd-sevenzip-source", cancellationToken).ConfigureAwait(false);
+            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+            using var archive = (SevenZipArchive)SevenZipArchive.OpenArchive(bufferedSource ?? source);
+
+            var entries = archive.Entries.ToList();
+            var items = new List<IndexWorkItem>();
+            var budget = new ExtractionBudget();
+
+            for (var index = 0; index < entries.Count; index++)
             {
-                var entries = archive.Entries.ToList();
-                var items = new List<IndexWorkItem>();
-                var budget = new ExtractionBudget();
-
-                for (var index = 0; index < entries.Count; index++)
+                cancellationToken.ThrowIfCancellationRequested();
+                var item = await ExtractEntryAsync(entries[index], index + 1, workspace.Path, limits, budget,
+                    cancellationToken).ConfigureAwait(false);
+                if (item is not null)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var item = await ExtractEntryAsync(entries[index], index + 1, workspace.Path, limits, budget,
-                        cancellationToken).ConfigureAwait(false);
-                    if (item is not null)
-                    {
-                        items.Add(item);
-                    }
-
-                    Report(request.Progress, index + 1, entries.Count);
+                    items.Add(item);
                 }
 
-                Report(request.Progress, entries.Count, entries.Count);
-                return new IndexWorkItemSet(items, () =>
-                {
-                    workspace.Dispose();
-                    return ValueTask.CompletedTask;
-                });
+                Report(request.Progress, index + 1, entries.Count);
             }
-            finally
+
+            Report(request.Progress, entries.Count, entries.Count);
+            return new IndexWorkItemSet(items, () =>
             {
-                ownedSource?.Dispose();
-            }
+                workspace.Dispose();
+                return ValueTask.CompletedTask;
+            });
         }
         catch (OperationCanceledException)
         {
@@ -151,17 +147,6 @@ internal static class SevenZipIndexWorkItems
         Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
         return Task.FromResult(stream);
-    }
-
-    private static SevenZipArchive OpenArchive(Stream source, string tempRoot, out Stream? ownedSource,
-        CancellationToken cancellationToken)
-    {
-        ownedSource = source.CanSeek
-            ? null
-            : NonSeekableSourceBuffer.BufferAsync(source, Path.Combine(tempRoot, ".skycd-index-source"),
-                cancellationToken).GetAwaiter().GetResult();
-
-        return (SevenZipArchive)SevenZipArchive.OpenArchive(ownedSource ?? source);
     }
 
     private static async Task CopyBoundedAsync(

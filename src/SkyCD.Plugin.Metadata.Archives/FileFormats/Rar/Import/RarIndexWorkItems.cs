@@ -14,7 +14,6 @@ using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Parsing;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Import;
 
@@ -36,17 +35,14 @@ internal static class RarIndexWorkItems
 
         var workspace = temporaryFiles.CreateDirectory();
 
-        Stream? bufferedSource = null;
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            var archiveStream = source;
-            if (!source.CanSeek)
-            {
-                bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetFilePath(".skycd-rar-source"), cancellationToken).ConfigureAwait(false);
-                archiveStream = bufferedSource;
-            }
+            using var sourceLease = source.CanSeek
+                ? null
+                : await temporaryFiles.CopyFromAsync(source, ".skycd-rar-source", cancellationToken).ConfigureAwait(false);
+            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+            var archiveStream = bufferedSource ?? source;
 
             if (!RarArchiveSignature.Matches(archiveStream))
             {
@@ -85,10 +81,6 @@ internal static class RarIndexWorkItems
         {
             workspace.Dispose();
             throw;
-        }
-        finally
-        {
-            bufferedSource?.Dispose();
         }
     }
 

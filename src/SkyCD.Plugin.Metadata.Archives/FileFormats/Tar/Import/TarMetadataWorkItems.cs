@@ -15,7 +15,6 @@ using SkyCD.PackagePaths;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Tar.Import;
 
@@ -42,9 +41,11 @@ internal static class TarMetadataWorkItems
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            await using var bufferedSource = await BufferSourceAsync(source, workspace.Path, cancellationToken)
-                .ConfigureAwait(false);
-            using var tarStream = PrepareStream(bufferedSource,
+            using var sourceLease = source.CanSeek
+                ? null
+                : await temporaryFiles.CopyFromAsync(source, ".skycd-tar-source", cancellationToken).ConfigureAwait(false);
+            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+            using var tarStream = PrepareStream(bufferedSource ?? source,
                 GetCompression(request.FileName) ?? GetCompression(request.SourcePath));
             await using var reader = new TarReader(tarStream, leaveOpen: true);
 
@@ -165,18 +166,6 @@ internal static class TarMetadataWorkItems
         Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
         return Task.FromResult(stream);
-    }
-
-    private static async Task<Stream> BufferSourceAsync(Stream source, string tempRoot,
-        CancellationToken cancellationToken)
-    {
-        if (source.CanSeek)
-        {
-            return source;
-        }
-
-        return await NonSeekableSourceBuffer.BufferAsync(source, Path.Combine(tempRoot, ".skycd-tar-source"),
-            cancellationToken).ConfigureAwait(false);
     }
 
     private static TarCompression? GetCompression(string? fileName)

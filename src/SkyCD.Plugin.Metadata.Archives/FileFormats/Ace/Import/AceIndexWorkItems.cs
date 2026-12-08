@@ -15,7 +15,6 @@ using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Ace.Parsing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Ace.Import;
 
@@ -43,17 +42,14 @@ internal static class AceIndexWorkItems
         limits.Validate();
 
         var workspace = temporaryFiles.CreateDirectory();
-        FileStream? bufferedSource = null;
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            Stream archive = source;
-            if (!source.CanSeek)
-            {
-                bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetFilePath(BufferedSourceName), cancellationToken).ConfigureAwait(false);
-                archive = bufferedSource;
-            }
+            using var sourceLease = source.CanSeek
+                ? null
+                : await temporaryFiles.CopyFromAsync(source, BufferedSourceName, cancellationToken).ConfigureAwait(false);
+            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+            var archive = bufferedSource ?? source;
 
             if (!IsAceArchive(archive))
             {
@@ -89,10 +85,6 @@ internal static class AceIndexWorkItems
         {
             workspace.Dispose();
             throw;
-        }
-        finally
-        {
-            bufferedSource?.Dispose();
         }
     }
 

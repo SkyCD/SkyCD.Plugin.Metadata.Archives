@@ -11,7 +11,6 @@ using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Parsing;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Import;
 
@@ -36,46 +35,36 @@ internal static class ZooIndexWorkItems
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            FileStream? buffered = null;
-            try
+            using var sourceLease = source.CanSeek
+                ? null
+                : await temporaryFiles.CopyFromAsync(source, ".skycd-zoo-source", cancellationToken).ConfigureAwait(false);
+            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+            var archiveStream = bufferedSource ?? source;
+
+            var entries = ZooArchiveReader.ReadEntries(archiveStream, limits.MaxEntries, cancellationToken);
+            var items = new List<IndexWorkItem>();
+            var budget = new ExtractionBudget();
+            var total = entries.Count;
+
+            for (var index = 0; index < entries.Count; index++)
             {
-                var archiveStream = source;
-                if (!source.CanSeek)
+                cancellationToken.ThrowIfCancellationRequested();
+                var item = TryExtractEntry(archiveStream, entries[index], workspace.Path, limits, budget,
+                    cancellationToken);
+                if (item is not null)
                 {
-                    buffered = await NonSeekableSourceBuffer.BufferAsync(source,
-                        workspace.GetFilePath(".skycd-zoo-source"), cancellationToken).ConfigureAwait(false);
-                    archiveStream = buffered;
+                    items.Add(item);
                 }
 
-                var entries = ZooArchiveReader.ReadEntries(archiveStream, limits.MaxEntries, cancellationToken);
-                var items = new List<IndexWorkItem>();
-                var budget = new ExtractionBudget();
-                var total = entries.Count;
-
-                for (var index = 0; index < entries.Count; index++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var item = TryExtractEntry(archiveStream, entries[index], workspace.Path, limits, budget,
-                        cancellationToken);
-                    if (item is not null)
-                    {
-                        items.Add(item);
-                    }
-
-                    Report(request.Progress, index + 1, total);
-                }
-
-                request.Progress?.Report(100);
-                return new IndexWorkItemSet(items, () =>
-                {
-                    workspace.Dispose();
-                    return ValueTask.CompletedTask;
-                });
+                Report(request.Progress, index + 1, total);
             }
-            finally
+
+            request.Progress?.Report(100);
+            return new IndexWorkItemSet(items, () =>
             {
-                buffered?.Dispose();
-            }
+                workspace.Dispose();
+                return ValueTask.CompletedTask;
+            });
         }
         catch (OperationCanceledException)
         {

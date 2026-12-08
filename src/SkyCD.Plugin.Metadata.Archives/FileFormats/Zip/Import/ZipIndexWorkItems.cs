@@ -10,7 +10,6 @@ using SkyCD.PackagePaths;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Zip.Import;
 
@@ -35,38 +34,35 @@ internal static class ZipIndexWorkItems
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var archive = OpenArchive(source, workspace.Path, out var ownedSource,
-                cancellationToken);
-            try
+            using var sourceLease = source.CanSeek
+                ? null
+                : await temporaryFiles.CopyFromAsync(source, ".skycd-zip-source", cancellationToken).ConfigureAwait(false);
+            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+            using var archive = new ZipArchive(bufferedSource ?? source, ZipArchiveMode.Read, leaveOpen: true);
+
+            var items = new List<IndexWorkItem>();
+            var budget = new ExtractionBudget();
+            var total = archive.Entries.Count;
+
+            for (var index = 0; index < total; index++)
             {
-                var items = new List<IndexWorkItem>();
-                var budget = new ExtractionBudget();
-                var total = archive.Entries.Count;
-
-                for (var index = 0; index < total; index++)
+                cancellationToken.ThrowIfCancellationRequested();
+                var item = await ExtractEntryAsync(archive.Entries[index], index + 1, workspace.Path, limits, budget,
+                    cancellationToken).ConfigureAwait(false);
+                if (item is not null)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var item = await ExtractEntryAsync(archive.Entries[index], index + 1, workspace.Path, limits, budget,
-                        cancellationToken).ConfigureAwait(false);
-                    if (item is not null)
-                    {
-                        items.Add(item);
-                    }
-
-                    Report(request.Progress, index + 1, total);
+                    items.Add(item);
                 }
 
-                Report(request.Progress, total, total);
-                return new IndexWorkItemSet(items, () =>
-                {
-                    workspace.Dispose();
-                    return ValueTask.CompletedTask;
-                });
+                Report(request.Progress, index + 1, total);
             }
-            finally
+
+            Report(request.Progress, total, total);
+            return new IndexWorkItemSet(items, () =>
             {
-                ownedSource?.Dispose();
-            }
+                workspace.Dispose();
+                return ValueTask.CompletedTask;
+            });
         }
         catch (OperationCanceledException)
         {
@@ -158,17 +154,6 @@ internal static class ZipIndexWorkItems
         Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
         return Task.FromResult(stream);
-    }
-
-    private static ZipArchive OpenArchive(Stream source, string tempRoot, out Stream? ownedSource,
-        CancellationToken cancellationToken)
-    {
-        ownedSource = source.CanSeek
-            ? null
-            : NonSeekableSourceBuffer.BufferAsync(source, Path.Combine(tempRoot, ".skycd-index-source"),
-                cancellationToken).GetAwaiter().GetResult();
-
-        return new ZipArchive(ownedSource ?? source, ZipArchiveMode.Read, leaveOpen: true);
     }
 
     private static async Task CopyBoundedAsync(
