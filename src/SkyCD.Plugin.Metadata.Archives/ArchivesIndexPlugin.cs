@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
@@ -32,8 +33,29 @@ namespace SkyCD.Plugin.Metadata.Archives;
 /// one format reader per extension; readers extract into a temporary directory with bounded resource usage
 /// and the returned set removes those files when disposed.
 /// </summary>
-public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider, IPluginLoggerConsumer
+public sealed class ArchivesIndexPlugin : IMetadataGatherer, IPluginLoggerConsumer
 {
+    public string SourceId => "SkyCD.Plugin.Metadata.Archives";
+    public string DisplayName => "Archives Index";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.Index;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
+        input.IndexSource is not null && input.IndexQueue is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
+
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    {
+        var data = await GetWorkItemsAsync(input.IndexSource!, cancellationToken).ConfigureAwait(false);
+        input.IndexQueue!.Enqueue(data);
+        return MetadataGatheringResult.Success(SourceId, null, NoFacts);
+    }
+
+    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+
     private readonly ArchiveIndexLimits limits;
     private readonly IPluginTemporaryFileService temporaryFiles;
 

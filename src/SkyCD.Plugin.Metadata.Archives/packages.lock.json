@@ -28,9 +28,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.37, 3.0.0-alpha.37]",
-        "resolved": "3.0.0-alpha.37",
-        "contentHash": "i7FSnLSzXD+cHmO64jP0SP8cTL5sL1zhnOGfEasdDlrPktA1Oi+Zit4WNbxHLyRfchgFLuqf4C7Fuosyacuhfw=="
+        "requested": "[3.0.0-alpha.43, 3.0.0-alpha.43]",
+        "resolved": "3.0.0-alpha.43",
+        "contentHash": "ToUA3eUcw4XjtKPxgOEwv+wL5IJVoZgTzMgiMmksS9oBqROYz3OdFx/CZwP25bTU8xlGn+dlD75buFGAlY/BHg=="
       },
       "Hst.Core": {
         "type": "Transitive",
