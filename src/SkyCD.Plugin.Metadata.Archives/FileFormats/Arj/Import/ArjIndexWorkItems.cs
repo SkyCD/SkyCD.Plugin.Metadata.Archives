@@ -42,7 +42,7 @@ internal static class ArjIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    Path.Combine(workspace.Path, ".skycd-arj-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-arj-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 

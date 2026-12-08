@@ -39,7 +39,7 @@ internal static class ZstdIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    Path.Combine(workspace.Path, ".skycd-zstd-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-zstd-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 

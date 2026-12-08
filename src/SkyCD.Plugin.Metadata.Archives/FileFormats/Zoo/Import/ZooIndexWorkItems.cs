@@ -43,7 +43,7 @@ internal static class ZooIndexWorkItems
                 if (!source.CanSeek)
                 {
                     buffered = await NonSeekableSourceBuffer.BufferAsync(source,
-                        Path.Combine(workspace.Path, ".skycd-zoo-source"), cancellationToken).ConfigureAwait(false);
+                        workspace.GetFilePath(".skycd-zoo-source"), cancellationToken).ConfigureAwait(false);
                     archiveStream = buffered;
                 }
 

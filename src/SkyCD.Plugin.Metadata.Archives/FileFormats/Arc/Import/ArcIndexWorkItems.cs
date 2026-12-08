@@ -47,7 +47,7 @@ internal static class ArcIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    Path.Combine(workspace.Path, BufferedSourceName), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(BufferedSourceName), cancellationToken).ConfigureAwait(false);
                 archive = bufferedSource;
             }
 

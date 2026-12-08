@@ -39,7 +39,7 @@ internal static class XzIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    Path.Combine(workspace.Path, ".skycd-xz-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-xz-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 

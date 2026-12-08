@@ -44,7 +44,7 @@ internal static class RarIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    Path.Combine(workspace.Path, ".skycd-rar-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-rar-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 

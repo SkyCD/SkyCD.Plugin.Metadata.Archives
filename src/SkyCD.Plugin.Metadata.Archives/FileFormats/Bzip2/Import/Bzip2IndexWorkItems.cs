@@ -40,7 +40,7 @@ internal static class Bzip2IndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    Path.Combine(workspace.Path, ".skycd-bzip2-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-bzip2-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 

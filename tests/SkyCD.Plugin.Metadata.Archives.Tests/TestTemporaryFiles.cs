@@ -8,12 +8,12 @@ internal sealed class TestTemporaryFiles(string prefix = "skycd-test-") : IPlugi
 {
     internal static TestTemporaryFiles Instance { get; } = new();
 
-    public IPluginTemporaryDirectoryLease CreateDirectory() => new DirectoryLease(Directory.CreateTempSubdirectory(prefix));
+    public IPluginTemporaryDirectoryLease CreateDirectory(string? parentDirectory = null) =>
+        new DirectoryLease(parentDirectory is null
+            ? Directory.CreateTempSubdirectory(prefix)
+            : Directory.CreateDirectory(Path.Combine(parentDirectory, prefix + Guid.NewGuid().ToString("N"))));
 
     public IPluginTemporaryFileLease Create(string fileName) => throw new NotSupportedException();
-
-    public IPluginTemporaryFileLease CreateInDirectory(string fileName, string parentDirectory) =>
-        throw new NotSupportedException();
 
     public Task<IPluginTemporaryFileLease> CopyFromAsync(
         Stream source, string fileName, CancellationToken cancellationToken = default) =>
@@ -22,6 +22,12 @@ internal sealed class TestTemporaryFiles(string prefix = "skycd-test-") : IPlugi
     private sealed class DirectoryLease(DirectoryInfo directory) : IPluginTemporaryDirectoryLease
     {
         public string Path => directory.FullName;
+
+        public string GetFilePath(string relativePath) => System.IO.Path.Combine(Path, relativePath);
+
+        public Stream CreateFile(string relativePath) => File.Open(GetFilePath(relativePath), FileMode.CreateNew);
+
+        public string CreateSubdirectory(string relativePath) => Directory.CreateDirectory(GetFilePath(relativePath)).FullName;
 
         public void Dispose()
         {

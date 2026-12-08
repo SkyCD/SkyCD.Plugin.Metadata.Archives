@@ -41,7 +41,7 @@ internal static class LhaIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    Path.Combine(workspace.Path, ".skycd-lha-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-lha-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 

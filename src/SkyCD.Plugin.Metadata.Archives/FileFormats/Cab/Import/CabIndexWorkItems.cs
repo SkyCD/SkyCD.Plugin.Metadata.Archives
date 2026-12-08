@@ -50,7 +50,7 @@ internal static class CabIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    Path.Combine(workspace.Path, ".skycd-cab-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-cab-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 
