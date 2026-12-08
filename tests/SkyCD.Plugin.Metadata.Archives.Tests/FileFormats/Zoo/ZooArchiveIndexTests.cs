@@ -27,7 +27,7 @@ public sealed class ZooArchiveIndexTests
             ("folder/../../escape2.txt", "evil"),
             ("folder/nested.txt", "nested"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
 
         Assert.Equal(["folder/nested.txt", "safe.txt"], set.Items.Select(item => item.Name).Order());
         var safe = set.Items.Single(item => item.Name == "safe.txt");
@@ -60,7 +60,7 @@ public sealed class ZooArchiveIndexTests
             ("data/track.bin", binary),
             ("notes.txt", Encoding.UTF8.GetBytes(text)));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
 
         try
         {
@@ -79,7 +79,7 @@ public sealed class ZooArchiveIndexTests
     {
         using var archive = ZooTestArchiveBuilder.CreateWithCorruptCrc(("bad.txt", "bad"), ("good.txt", "good"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
 
         try
         {
@@ -97,7 +97,7 @@ public sealed class ZooArchiveIndexTests
     {
         using var archive = ZooTestArchiveBuilder.CreateUnsupported(("lzh.txt", "payload"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -108,7 +108,7 @@ public sealed class ZooArchiveIndexTests
     {
         using var broken = ZooTestArchiveBuilder.CreateDamaged();
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.zoo"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.zoo"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -118,7 +118,7 @@ public sealed class ZooArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped_WhileSafeEntryIsReturned()
     {
         using var archive = ZooTestArchiveBuilder.CreateStored(("small.txt", "ok"), ("large.txt", new string('x', 64)));
-        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.zoo"));
@@ -139,7 +139,7 @@ public sealed class ZooArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -153,7 +153,7 @@ public sealed class ZooArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zoo"), cancellation.Token));
+            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zoo"), cancellation.Token));
     }
 
 

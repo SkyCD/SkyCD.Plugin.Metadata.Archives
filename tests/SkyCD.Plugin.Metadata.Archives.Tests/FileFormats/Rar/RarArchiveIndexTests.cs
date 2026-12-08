@@ -16,12 +16,14 @@ namespace SkyCD.Plugin.Host.Tests;
 
 public sealed class RarArchiveIndexTests
 {
+    private static readonly TestTemporaryFiles TemporaryFiles = new("skycd-rar-index-");
+
     [Fact]
     public void Constructor_RejectsInvalidLimits()
     {
-        Assert.Throws<ArgumentNullException>(() => new ArchivesIndexPlugin(null!));
+        Assert.Throws<ArgumentNullException>(() => new ArchivesIndexPlugin(TemporaryFiles, null!));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 0)));
+            new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 0)));
     }
 
     [Fact]
@@ -35,7 +37,7 @@ public sealed class RarArchiveIndexTests
             ("C:\\windows\\escape3.txt", "evil"),
             ("folder/nested.txt", "nested"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(archive, "sample.rar"));
 
         Assert.Equal(["folder/nested.txt", "safe.txt"], set.Items.Select(item => item.Name).Order());
@@ -64,7 +66,7 @@ public sealed class RarArchiveIndexTests
     {
         using var archive = RarTestArchiveBuilder.CreateStored(("dup.txt", "first"), ("dup.txt", "second"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(archive, "sample.rar"));
         try
         {
@@ -84,7 +86,7 @@ public sealed class RarArchiveIndexTests
     {
         using var archive = RarTestArchiveBuilder.CreateWithServiceHeaders(("folder/data.txt", "payload"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(archive, "sample.rar"));
         try
         {
@@ -103,7 +105,7 @@ public sealed class RarArchiveIndexTests
     {
         using var archive = RarTestArchiveBuilder.CreateStored(("a.txt", "a"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(archive, "sample.zip"));
 
         Assert.Empty(set.Items);
@@ -115,7 +117,7 @@ public sealed class RarArchiveIndexTests
         using var archive = RarTestArchiveBuilder.CreateDamaged();
         var existing = Directory.GetDirectories(Path.GetTempPath(), "skycd-rar-index-*").ToHashSet();
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(archive, "broken.rar"));
 
         Assert.Empty(set.Items);
@@ -129,7 +131,7 @@ public sealed class RarArchiveIndexTests
     {
         using var archive = RarTestArchiveBuilder.CreateEncrypted(("secret.txt", "hidden"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(archive, "locked.rar"));
 
         Assert.Empty(set.Items);
@@ -141,7 +143,7 @@ public sealed class RarArchiveIndexTests
     {
         using var archive = RarTestArchiveBuilder.CreateMultiVolume(("part.txt", "chunk"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(archive, "set.rar"));
 
         Assert.Empty(set.Items);
@@ -159,7 +161,7 @@ public sealed class RarArchiveIndexTests
         await File.WriteAllBytesAsync(first, archive.ToArray());
         await File.WriteAllBytesAsync(Path.Combine(directory, "set.part2.rar"), [1, 2, 3]);
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(archive, first, first));
 
         Assert.Empty(set.Items);
@@ -172,7 +174,7 @@ public sealed class RarArchiveIndexTests
         using var archive = RarTestArchiveBuilder.CreateStored(("small.txt", "ok"), ("large.txt", new string('x', 64)));
         var data = archive.ToArray();
         using var source = new MemoryStream(data);
-        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RarTestHelpers.RequestFor(source, "sample.rar", data.Length));
@@ -194,7 +196,7 @@ public sealed class RarArchiveIndexTests
         using var archive = RarTestArchiveBuilder.CreateStored(("data/file.txt", "value"));
         await using var source = new RarTestHelpers.NonSeekableStream(archive.ToArray());
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
             RarTestHelpers.RequestFor(source, "pipe.rar", archive.Length));
         try
         {
@@ -223,7 +225,7 @@ public sealed class RarArchiveIndexTests
             cancellation);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin().GetWorkItemsAsync(
+            new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(
                 RarTestHelpers.RequestFor(source, "sample.rar", data.Length), cancellation.Token));
     }
 

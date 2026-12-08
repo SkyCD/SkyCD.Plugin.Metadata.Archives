@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SharpCompress.Compressors.ZStandard;
 using System.Buffers;
 using System.IO;
@@ -23,12 +24,12 @@ internal static class ZstdIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("zstd");
+        var workspace = temporaryFiles.CreateDirectory();
 
         Stream? bufferedSource = null;
         try
@@ -38,7 +39,7 @@ internal static class ZstdIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetPath(".skycd-zstd-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-zstd-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 
@@ -49,7 +50,7 @@ internal static class ZstdIndexWorkItems
             }
 
             var name = ArchiveEntryName.DeriveFromFileName(request.FileName, ".tzst", ".zst");
-            var fullPath = Path.GetFullPath(Path.Combine(workspace.Root, name));
+            var fullPath = Path.GetFullPath(Path.Combine(workspace.Path, name));
 
             long written;
             try

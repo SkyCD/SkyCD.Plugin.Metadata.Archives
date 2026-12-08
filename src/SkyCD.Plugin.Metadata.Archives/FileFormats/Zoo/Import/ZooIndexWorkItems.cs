@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -25,12 +26,12 @@ internal static class ZooIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("zoo");
+        var workspace = temporaryFiles.CreateDirectory();
 
         try
         {
@@ -42,7 +43,7 @@ internal static class ZooIndexWorkItems
                 if (!source.CanSeek)
                 {
                     buffered = await NonSeekableSourceBuffer.BufferAsync(source,
-                        workspace.GetPath(".skycd-zoo-source"), cancellationToken).ConfigureAwait(false);
+                        workspace.GetFilePath(".skycd-zoo-source"), cancellationToken).ConfigureAwait(false);
                     archiveStream = buffered;
                 }
 
@@ -54,7 +55,7 @@ internal static class ZooIndexWorkItems
                 for (var index = 0; index < entries.Count; index++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var item = TryExtractEntry(archiveStream, entries[index], workspace.Root, limits, budget,
+                    var item = TryExtractEntry(archiveStream, entries[index], workspace.Path, limits, budget,
                         cancellationToken);
                     if (item is not null)
                     {

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System.Buffers;
 using System.Collections.Generic;
 using System.IO.Compression;
@@ -24,12 +25,12 @@ internal static class GzipIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("gzip");
+        var workspace = temporaryFiles.CreateDirectory();
 
         Stream? bufferedSource = null;
         try
@@ -39,7 +40,7 @@ internal static class GzipIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetPath(".skycd-gzip-source"), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(".skycd-gzip-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 
@@ -52,7 +53,7 @@ internal static class GzipIndexWorkItems
             }
 
             var name = (ArchiveEntryName.TryNormalize(header.OriginalName, out var storedName) ? storedName : ArchiveEntryName.DeriveFromFileName(request.FileName, ".gzip", ".gz"));
-            if (!TryResolveTarget(workspace.Root, name, out var fullPath))
+            if (!TryResolveTarget(workspace.Path, name, out var fullPath))
             {
                 workspace.Dispose();
                 return IndexWorkItemSet.Empty;

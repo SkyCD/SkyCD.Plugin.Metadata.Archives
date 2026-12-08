@@ -18,6 +18,8 @@ namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Tar.Tests;
 
 public sealed class TarMetadataWorkItemProviderTests
 {
+    private static readonly TestTemporaryFiles TemporaryFiles = new("skycd-tar-index-");
+
     [Theory]
     [InlineData(false, "sample.tar")]
     [InlineData(true, "sample.tar.gz")]
@@ -31,7 +33,7 @@ public sealed class TarMetadataWorkItemProviderTests
             new Entry("/absolute.txt", "evil"),
             new Entry("folder/../../escape2.txt", "evil"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(tar, fileName));
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(tar, fileName));
 
         var item = Assert.Single(set.Items);
         Assert.Equal("safe.txt", item.Name);
@@ -65,7 +67,7 @@ public sealed class TarMetadataWorkItemProviderTests
     public async Task CompressedTarDispatchedToIndividualMembers(string fixture, string fileName)
     {
         using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Tar", fixture));
-        await using var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(source, fileName));
+        await using var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(source, fileName));
 
         var item = Assert.Single(set.Items);
         Assert.Equal("nested/Example.cs", item.Name);
@@ -77,7 +79,7 @@ public sealed class TarMetadataWorkItemProviderTests
     {
         using var tar = CreateTar(false, new Entry("root/deep/notes.txt", "hello", Modified));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(tar, "sample.tar"));
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(tar, "sample.tar"));
 
         try
         {
@@ -100,7 +102,7 @@ public sealed class TarMetadataWorkItemProviderTests
             new Entry("real.txt", "payload"),
             new Entry("link.txt", Content: null, Type: TarEntryType.SymbolicLink, LinkName: "../outside.txt"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(tar, "sample.tar"));
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(tar, "sample.tar"));
 
         try
         {
@@ -118,7 +120,7 @@ public sealed class TarMetadataWorkItemProviderTests
     {
         using var broken = new MemoryStream(Encoding.UTF8.GetBytes("not a tar archive"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.tar"));
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(broken, "broken.tar"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -128,7 +130,7 @@ public sealed class TarMetadataWorkItemProviderTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped_WhileSafeEntryIsReturned()
     {
         using var tar = CreateTar(false, new Entry("small.txt", "ok"), new Entry("large.txt", new string('x', 64)));
-        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(tar, "sample.tar"));
@@ -149,7 +151,7 @@ public sealed class TarMetadataWorkItemProviderTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -163,7 +165,7 @@ public sealed class TarMetadataWorkItemProviderTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(tar, "sample.tar"), cancellation.Token));
+            new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(tar, "sample.tar"), cancellation.Token));
     }
 
     [Fact]
@@ -172,7 +174,7 @@ public sealed class TarMetadataWorkItemProviderTests
         var before = IndexDirectories();
         using var tar = CreateTar(false, new Entry("notes.txt", "hello"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(tar, "sample.tar"));
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(tar, "sample.tar"));
         var indexDirectory = Assert.Single(IndexDirectories().Except(before));
         Assert.True(Directory.Exists(indexDirectory));
 

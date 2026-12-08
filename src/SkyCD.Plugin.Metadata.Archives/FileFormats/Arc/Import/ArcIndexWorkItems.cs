@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -32,12 +33,12 @@ internal static class ArcIndexWorkItems
     public static async Task<ArchiveIndexResult> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("arc");
+        var workspace = temporaryFiles.CreateDirectory();
         FileStream? bufferedSource = null;
         try
         {
@@ -46,7 +47,7 @@ internal static class ArcIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetPath(BufferedSourceName), cancellationToken).ConfigureAwait(false);
+                    workspace.GetFilePath(BufferedSourceName), cancellationToken).ConfigureAwait(false);
                 archive = bufferedSource;
             }
 
@@ -89,7 +90,7 @@ internal static class ArcIndexWorkItems
 
     private static async Task<ArchiveIndexResult> ExtractAsync(
         Stream archive,
-        ArchiveExtractionWorkspace workspace,
+        IPluginTemporaryDirectoryLease workspace,
         ArchiveIndexLimits limits,
         IProgress<int>? progress,
         CancellationToken cancellationToken)
@@ -147,7 +148,7 @@ internal static class ArcIndexWorkItems
 
             if (!PackageEntryPath.TryNormalize(name, out var normalized, out var safe) || !safe
                 || !seenNames.Add(normalized)
-                || !PackageEntryPath.TryResolveUnderRoot(workspace.Root, normalized, out var fullPath)
+                || !PackageEntryPath.TryResolveUnderRoot(workspace.Path, normalized, out var fullPath)
                 || File.Exists(fullPath))
             {
                 continue;

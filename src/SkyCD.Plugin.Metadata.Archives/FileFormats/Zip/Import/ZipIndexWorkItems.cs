@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System.Buffers;
 using System.Collections.Generic;
 using System.IO.Compression;
@@ -24,17 +25,17 @@ internal static class ZipIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("zip");
+        var workspace = temporaryFiles.CreateDirectory();
 
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var archive = OpenArchive(source, workspace.Root, out var ownedSource,
+            using var archive = OpenArchive(source, workspace.Path, out var ownedSource,
                 cancellationToken);
             try
             {
@@ -45,7 +46,7 @@ internal static class ZipIndexWorkItems
                 for (var index = 0; index < total; index++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var item = await ExtractEntryAsync(archive.Entries[index], index + 1, workspace.Root, limits, budget,
+                    var item = await ExtractEntryAsync(archive.Entries[index], index + 1, workspace.Path, limits, budget,
                         cancellationToken).ConfigureAwait(false);
                     if (item is not null)
                     {

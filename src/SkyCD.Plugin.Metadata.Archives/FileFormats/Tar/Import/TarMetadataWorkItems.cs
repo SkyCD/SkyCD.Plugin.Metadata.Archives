@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Formats.Tar;
@@ -31,17 +32,17 @@ internal static class TarMetadataWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("tar");
+        var workspace = temporaryFiles.CreateDirectory();
 
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            await using var bufferedSource = await BufferSourceAsync(source, workspace.Root, cancellationToken)
+            await using var bufferedSource = await BufferSourceAsync(source, workspace.Path, cancellationToken)
                 .ConfigureAwait(false);
             using var tarStream = PrepareStream(bufferedSource,
                 GetCompression(request.FileName) ?? GetCompression(request.SourcePath));
@@ -59,7 +60,7 @@ internal static class TarMetadataWorkItems
                     break;
                 }
 
-                var item = await ExtractEntryAsync(entry, workspace.Root, limits, budget, cancellationToken)
+                var item = await ExtractEntryAsync(entry, workspace.Path, limits, budget, cancellationToken)
                     .ConfigureAwait(false);
                 if (item is not null)
                 {

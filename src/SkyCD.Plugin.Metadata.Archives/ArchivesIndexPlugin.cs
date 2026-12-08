@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -34,20 +35,23 @@ namespace SkyCD.Plugin.Metadata.Archives;
 public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider, IPluginLoggerConsumer
 {
     private readonly ArchiveIndexLimits limits;
+    private readonly IPluginTemporaryFileService temporaryFiles;
 
     private IPluginLogger? logger;
 
     public void InitializeLogger(IPluginLogger logger) => this.logger = logger;
 
-    public ArchivesIndexPlugin() : this(ArchiveIndexLimits.Default)
+    public ArchivesIndexPlugin(IPluginTemporaryFileService temporaryFiles) : this(temporaryFiles, ArchiveIndexLimits.Default)
     {
     }
 
-    public ArchivesIndexPlugin(ArchiveIndexLimits limits)
+    internal ArchivesIndexPlugin(IPluginTemporaryFileService temporaryFiles, ArchiveIndexLimits limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
+        ArgumentNullException.ThrowIfNull(temporaryFiles);
         limits.Validate();
         this.limits = limits;
+        this.temporaryFiles = temporaryFiles;
     }
 
     /// <summary>Gets the typed diagnostics for entries the last call skipped while contributing work items.</summary>
@@ -63,52 +67,52 @@ public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider, IPluginLoggerC
             || TarMetadataWorkItems.IsCompressedTarName(request.FileName)
             || TarMetadataWorkItems.IsCompressedTarName(request.SourcePath))
         {
-            return await TarMetadataWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await TarMetadataWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (IsGzipFile(request.FileName))
         {
-            return await GzipIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await GzipIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (IsBzip2File(request.FileName))
         {
-            return await Bzip2IndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await Bzip2IndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (IsXzFile(request.FileName))
         {
-            return await XzIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await XzIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (IsZstdFile(request.FileName))
         {
-            return await ZstdIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await ZstdIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (HasExtension(request.FileName, ".zip"))
         {
-            return await ZipIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await ZipIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (IsSevenZipFile(request.FileName))
         {
-            return await SevenZipIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await SevenZipIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (IsRarFile(request.FileName))
         {
-            return await RarIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await RarIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (IsLhaFile(request.FileName))
         {
-            return await LhaIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await LhaIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (HasExtension(request.FileName, ".cab"))
         {
-            var result = await CabIndexWorkItems.CreateAsync(request, limits, cancellationToken)
+            var result = await CabIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken)
                 .ConfigureAwait(false);
             LogSkippedEntries("CAB", result.Skipped.Select(entry => entry.Code));
             LastDiagnostics = result.Skipped
@@ -121,23 +125,23 @@ public sealed class ArchivesIndexPlugin : IIndexWorkItemProvider, IPluginLoggerC
 
         if (HasExtension(request.FileName, ".arj"))
         {
-            return await ArjIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await ArjIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (HasExtension(request.FileName, ".arc"))
         {
-            return ApplyDiagnostics("ARC", await ArcIndexWorkItems.CreateAsync(request, limits, cancellationToken)
+            return ApplyDiagnostics("ARC", await ArcIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken)
                 .ConfigureAwait(false));
         }
 
         if (HasExtension(request.FileName, ".zoo"))
         {
-            return await ZooIndexWorkItems.CreateAsync(request, limits, cancellationToken).ConfigureAwait(false);
+            return await ZooIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken).ConfigureAwait(false);
         }
 
         if (HasExtension(request.FileName, ".ace"))
         {
-            return ApplyDiagnostics("ACE", await AceIndexWorkItems.CreateAsync(request, limits, cancellationToken)
+            return ApplyDiagnostics("ACE", await AceIndexWorkItems.CreateAsync(request, limits, temporaryFiles, cancellationToken)
                 .ConfigureAwait(false));
         }
 

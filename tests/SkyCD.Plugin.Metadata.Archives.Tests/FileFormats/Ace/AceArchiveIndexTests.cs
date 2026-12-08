@@ -18,11 +18,13 @@ namespace SkyCD.Plugin.Host.Tests;
 
 public sealed class AceArchiveIndexTests
 {
+    private static readonly TestTemporaryFiles TemporaryFiles = new("skycd-ace-index-");
+
     [Fact]
     public async Task GetWorkItemsAsync_ExtractsStoredEntries_WithVerifiedCrc_AndCleansUp()
     {
         await using var archive = AceTestArchiveBuilder.CreateStored(("docs/readme.txt", "hello ace"));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"));
 
@@ -55,7 +57,7 @@ public sealed class AceArchiveIndexTests
             ("/absolute.txt", "evil"),
             ("folder/../../escape2.txt", "evil"),
             ("folder/nested.txt", "nested"));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"));
 
@@ -80,7 +82,7 @@ public sealed class AceArchiveIndexTests
         await using var archive = AceTestArchiveBuilder.CreateStoredAndCompressed(
             ("stored.txt", "plain"),
             ("packed.bin", new string('x', 4096)));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"));
 
@@ -101,7 +103,7 @@ public sealed class AceArchiveIndexTests
     public async Task GetWorkItemsAsync_AllCompressed_ContributesNothing_AndReportsUnsupported()
     {
         await using var archive = AceTestArchiveBuilder.CreateCompressed(compressionMethod: 2, ("packed.bin", "abc"));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"));
 
@@ -117,7 +119,7 @@ public sealed class AceArchiveIndexTests
     {
         await using var archive = AceTestArchiveBuilder.CreateEncrypted(("secret.txt", "hidden"));
 
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
         var logger = new RecordingLogger();
         plugin.InitializeLogger(logger);
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "locked.ace"));
@@ -144,7 +146,7 @@ public sealed class AceArchiveIndexTests
     {
         await using var archive = AceTestArchiveBuilder.CreateMultiVolume(("part.bin", "abc"));
 
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "split.ace"));
 
         Assert.Empty(set.Items);
@@ -156,7 +158,7 @@ public sealed class AceArchiveIndexTests
     public async Task GetWorkItemsAsync_BadEntryCrc_IsSkippedAsDamaged_WhileOtherEntriesExtract()
     {
         await using var bad = AceTestArchiveBuilder.CreateStoredWithBadEntryCrc(("broken.bin", "payload"));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(bad.ToArray(), "sample.ace"));
 
@@ -169,7 +171,7 @@ public sealed class AceArchiveIndexTests
     public async Task GetWorkItemsAsync_BadHeaderChecksum_ReportsDamagedArchive()
     {
         await using var bad = AceTestArchiveBuilder.CreateStoredWithBadHeaderChecksum(("broken.bin", "payload"));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(bad.ToArray(), "sample.ace"));
 
@@ -183,7 +185,7 @@ public sealed class AceArchiveIndexTests
     {
         await using var archive = AceTestArchiveBuilder.CreateWithRecoveryRecord(("kept.txt", "recovered"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"));
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"));
 
         Assert.Equal("kept.txt", Assert.Single(set.Items).Name);
         await set.DisposeAsync();
@@ -193,7 +195,7 @@ public sealed class AceArchiveIndexTests
     public async Task GetWorkItemsAsync_DamagedArchive_ReturnsEmptySet()
     {
         await using var broken = AceTestArchiveBuilder.CreateDamaged();
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(broken.ToArray(), "broken.ace"));
 
@@ -206,7 +208,7 @@ public sealed class AceArchiveIndexTests
     public async Task GetWorkItemsAsync_TruncatedArchive_ReturnsEmptySet_AndLeavesNoTempDirectory()
     {
         await using var truncated = AceTestArchiveBuilder.CreateTruncated(("cut.txt", "0123456789"));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
         var before = TemporaryAceDirectories();
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(truncated.ToArray(), "cut.ace"));
@@ -221,7 +223,7 @@ public sealed class AceArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped_WhileSafeEntryIsReturned()
     {
         await using var archive = AceTestArchiveBuilder.CreateStored(("small.txt", "ok"), ("large.txt", new string('x', 64)));
-        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"));
@@ -241,7 +243,7 @@ public sealed class AceArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryCountOverLimit_SkipsRemainingEntries()
     {
         await using var archive = AceTestArchiveBuilder.CreateStored(("a.txt", "a"), ("b.txt", "b"), ("c.txt", "c"));
-        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 2));
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 2));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"));
 
@@ -259,7 +261,7 @@ public sealed class AceArchiveIndexTests
     public async Task GetWorkItemsAsync_NonAceSource_ReportsDamaged()
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(stream.ToArray(), "broken.ace"));
 
@@ -273,7 +275,7 @@ public sealed class AceArchiveIndexTests
     {
         await using var archive = AceTestArchiveBuilder.CreateStored(("a.txt", "a"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive.ToArray(), "notes.txt"));
+        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive.ToArray(), "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -284,7 +286,7 @@ public sealed class AceArchiveIndexTests
     {
         var bytes = await File.ReadAllBytesAsync(
             Path.Combine(AppContext.BaseDirectory, "Fixtures", "Ace", "store.ace"));
-        var plugin = new ArchivesIndexPlugin();
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(bytes, "store.ace"));
 
@@ -313,7 +315,7 @@ public sealed class AceArchiveIndexTests
         var before = TemporaryAceDirectories();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"),
+            new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive.ToArray(), "sample.ace"),
                 cancellation.Token));
 
         Assert.Empty(TemporaryAceDirectories().Except(before));
@@ -337,7 +339,7 @@ public sealed class AceArchiveIndexTests
         };
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin().GetWorkItemsAsync(request, cancellation.Token));
+            new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(request, cancellation.Token));
 
         Assert.Empty(TemporaryAceDirectories().Except(before));
     }
