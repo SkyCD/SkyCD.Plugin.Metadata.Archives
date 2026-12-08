@@ -9,7 +9,6 @@ using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Xz.Parsing;
-using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Xz.Import;
 
@@ -31,17 +30,14 @@ internal static class XzIndexWorkItems
 
         var workspace = temporaryFiles.CreateDirectory();
 
-        Stream? bufferedSource = null;
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            var archiveStream = source;
-            if (!source.CanSeek)
-            {
-                bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetFilePath(".skycd-xz-source"), cancellationToken).ConfigureAwait(false);
-                archiveStream = bufferedSource;
-            }
+            using var sourceLease = source.CanSeek
+                ? null
+                : await temporaryFiles.CopyFromAsync(source, ".skycd-xz-source", cancellationToken).ConfigureAwait(false);
+            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+            var archiveStream = bufferedSource ?? source;
 
             var status = XzStreamHeader.Read(archiveStream);
             if (status != XzHeaderStatus.Valid)
@@ -87,10 +83,6 @@ internal static class XzIndexWorkItems
         {
             workspace.Dispose();
             throw;
-        }
-        finally
-        {
-            bufferedSource?.Dispose();
         }
     }
 

@@ -13,11 +13,34 @@ internal sealed class TestTemporaryFiles(string prefix = "skycd-test-") : IPlugi
             ? Directory.CreateTempSubdirectory(prefix)
             : Directory.CreateDirectory(Path.Combine(parentDirectory, prefix + Guid.NewGuid().ToString("N"))));
 
-    public IPluginTemporaryFileLease Create(string fileName) => throw new NotSupportedException();
+    internal string? LastCopiedFilePath { get; private set; }
 
-    public Task<IPluginTemporaryFileLease> CopyFromAsync(
-        Stream source, string fileName, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
+    public IPluginTemporaryFileLease Create(string fileName) => new FileLease(CreateDirectory(), fileName);
+
+    public async Task<IPluginTemporaryFileLease> CopyFromAsync(
+        Stream source, string fileName, CancellationToken cancellationToken = default)
+    {
+        var lease = Create(fileName);
+        try
+        {
+            await using var target = File.Open(lease.Path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await source.CopyToAsync(target, cancellationToken);
+            LastCopiedFilePath = lease.Path;
+            return lease;
+        }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
+    }
+
+    private sealed class FileLease(IPluginTemporaryDirectoryLease directory, string fileName) : IPluginTemporaryFileLease
+    {
+        public string Path { get; } = directory.GetFilePath(fileName);
+
+        public void Dispose() => directory.Dispose();
+    }
 
     private sealed class DirectoryLease(DirectoryInfo directory) : IPluginTemporaryDirectoryLease
     {
