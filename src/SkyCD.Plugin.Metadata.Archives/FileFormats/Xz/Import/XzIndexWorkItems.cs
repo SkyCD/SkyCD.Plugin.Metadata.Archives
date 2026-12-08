@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SharpCompress.Compressors.Xz;
 using System.Buffers;
 using System.IO;
@@ -23,12 +24,12 @@ internal static class XzIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("xz");
+        var workspace = temporaryFiles.CreateDirectory();
 
         Stream? bufferedSource = null;
         try
@@ -38,7 +39,7 @@ internal static class XzIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetPath(".skycd-xz-source"), cancellationToken).ConfigureAwait(false);
+                    Path.Combine(workspace.Path, ".skycd-xz-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 
@@ -50,7 +51,7 @@ internal static class XzIndexWorkItems
             }
 
             var name = ArchiveEntryName.DeriveFromFileName(request.FileName, ".txz", ".xz");
-            var fullPath = Path.GetFullPath(Path.Combine(workspace.Root, name));
+            var fullPath = Path.GetFullPath(Path.Combine(workspace.Path, name));
 
             long written;
             try

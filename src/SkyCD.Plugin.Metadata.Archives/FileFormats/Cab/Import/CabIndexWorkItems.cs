@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -34,12 +35,12 @@ internal static class CabIndexWorkItems
     public static async Task<CabIndexResult> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("cab");
+        var workspace = temporaryFiles.CreateDirectory();
 
         Stream? bufferedSource = null;
         try
@@ -49,7 +50,7 @@ internal static class CabIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetPath(".skycd-cab-source"), cancellationToken).ConfigureAwait(false);
+                    Path.Combine(workspace.Path, ".skycd-cab-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 
@@ -70,7 +71,7 @@ internal static class CabIndexWorkItems
             }
 
             var legacyNames = ReadLegacyNames(archiveStream, header, reader.Items.Count);
-            var extraction = await ExtractEntriesAsync(reader, legacyNames, workspace.Root, limits,
+            var extraction = await ExtractEntriesAsync(reader, legacyNames, workspace.Path, limits,
                 request.Progress, cancellationToken).ConfigureAwait(false);
 
             var set = new IndexWorkItemSet(extraction.Items, () =>

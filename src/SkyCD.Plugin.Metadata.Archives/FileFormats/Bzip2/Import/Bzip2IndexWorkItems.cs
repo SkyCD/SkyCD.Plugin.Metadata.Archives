@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SharpCompress.Compressors.BZip2;
 using SharpCompress.Compressors;
 using System.Buffers;
@@ -24,12 +25,12 @@ internal static class Bzip2IndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("bzip2");
+        var workspace = temporaryFiles.CreateDirectory();
 
         Stream? bufferedSource = null;
         try
@@ -39,7 +40,7 @@ internal static class Bzip2IndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetPath(".skycd-bzip2-source"), cancellationToken).ConfigureAwait(false);
+                    Path.Combine(workspace.Path, ".skycd-bzip2-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 
@@ -50,7 +51,7 @@ internal static class Bzip2IndexWorkItems
             }
 
             var name = ArchiveEntryName.DeriveFromFileName(request.FileName, ".tbz2", ".tbz", ".bz2", ".bz");
-            var fullPath = Path.GetFullPath(Path.Combine(workspace.Root, name));
+            var fullPath = Path.GetFullPath(Path.Combine(workspace.Path, name));
 
             long written;
             try

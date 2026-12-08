@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SharpCompress.Common;
 using SharpCompress.Readers.Arj;
 using SharpCompress.Readers;
@@ -26,12 +27,12 @@ internal static class ArjIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("arj");
+        var workspace = temporaryFiles.CreateDirectory();
 
         Stream? bufferedSource = null;
         try
@@ -41,11 +42,11 @@ internal static class ArjIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetPath(".skycd-arj-source"), cancellationToken).ConfigureAwait(false);
+                    Path.Combine(workspace.Path, ".skycd-arj-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 
-            var items = await ExtractEntriesAsync(archiveStream, workspace.Root, limits, request.Progress, cancellationToken)
+            var items = await ExtractEntriesAsync(archiveStream, workspace.Path, limits, request.Progress, cancellationToken)
                 .ConfigureAwait(false);
 
             return new IndexWorkItemSet(items, () =>

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SharpCompress.Archives.SevenZip;
 using SharpCompress.Common;
 using System.Buffers;
@@ -26,17 +27,17 @@ internal static class SevenZipIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("sevenzip");
+        var workspace = temporaryFiles.CreateDirectory();
 
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var archive = OpenArchive(source, workspace.Root, out var ownedSource,
+            using var archive = OpenArchive(source, workspace.Path, out var ownedSource,
                 cancellationToken);
             try
             {
@@ -47,7 +48,7 @@ internal static class SevenZipIndexWorkItems
                 for (var index = 0; index < entries.Count; index++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var item = await ExtractEntryAsync(entries[index], index + 1, workspace.Root, limits, budget,
+                    var item = await ExtractEntryAsync(entries[index], index + 1, workspace.Path, limits, budget,
                         cancellationToken).ConfigureAwait(false);
                     if (item is not null)
                     {

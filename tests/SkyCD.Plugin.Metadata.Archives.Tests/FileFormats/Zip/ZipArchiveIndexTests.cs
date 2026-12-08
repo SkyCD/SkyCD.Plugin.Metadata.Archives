@@ -25,7 +25,7 @@ public sealed class ZipArchiveIndexTests
             ("/absolute.txt", "evil"),
             ("folder/../../escape2.txt", "evil"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(zip, "sample.zip"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(zip, "sample.zip"));
 
         var item = Assert.Single(set.Items);
         Assert.Equal("safe.txt", item.Name);
@@ -52,7 +52,7 @@ public sealed class ZipArchiveIndexTests
     {
         using var broken = new MemoryStream(Encoding.UTF8.GetBytes("not a zip archive"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.zip"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.zip"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -62,7 +62,7 @@ public sealed class ZipArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped_WhileSafeEntryIsReturned()
     {
         using var zip = CreateZip(("small.txt", "ok"), ("large.txt", new string('x', 64)));
-        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(zip, "sample.zip"));
@@ -83,7 +83,7 @@ public sealed class ZipArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -97,7 +97,7 @@ public sealed class ZipArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(zip, "sample.zip"), cancellation.Token));
+            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(zip, "sample.zip"), cancellation.Token));
     }
 
 

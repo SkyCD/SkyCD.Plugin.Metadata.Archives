@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using Hst.Compression.Lha;
 using System.Buffers;
 using System.Collections.Generic;
@@ -25,12 +26,12 @@ internal static class LhaIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        CancellationToken cancellationToken)
+        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = new ArchiveExtractionWorkspace("lha");
+        var workspace = temporaryFiles.CreateDirectory();
 
         Stream? bufferedSource = null;
         try
@@ -40,7 +41,7 @@ internal static class LhaIndexWorkItems
             if (!source.CanSeek)
             {
                 bufferedSource = await NonSeekableSourceBuffer.BufferAsync(source,
-                    workspace.GetPath(".skycd-lha-source"), cancellationToken).ConfigureAwait(false);
+                    Path.Combine(workspace.Path, ".skycd-lha-source"), cancellationToken).ConfigureAwait(false);
                 archiveStream = bufferedSource;
             }
 
@@ -51,7 +52,7 @@ internal static class LhaIndexWorkItems
             }
 
             using var archive = new LhaArchive(archiveStream, LhaOptions.Default, leaveOpen: true);
-            var items = await ExtractEntriesAsync(archive, workspace.Root, limits, request.Progress, cancellationToken)
+            var items = await ExtractEntriesAsync(archive, workspace.Path, limits, request.Progress, cancellationToken)
                 .ConfigureAwait(false);
 
             return new IndexWorkItemSet(items, () =>
