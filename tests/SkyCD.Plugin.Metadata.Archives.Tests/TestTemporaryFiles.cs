@@ -33,6 +33,22 @@ internal sealed class TestTemporaryFiles(string prefix = "skycd-test-") : IPlugi
         {
             if (directory.Exists)
             {
+                if (OperatingSystem.IsWindows())
+                {
+                    var options = new EnumerationOptions
+                    {
+                        RecurseSubdirectories = true,
+                        AttributesToSkip = FileAttributes.ReparsePoint
+                    };
+                    foreach (var file in directory.EnumerateFiles("*", options))
+                    {
+                        if (file.IsReadOnly)
+                        {
+                            file.IsReadOnly = false;
+                        }
+                    }
+                }
+
                 directory.Delete(recursive: true);
             }
         }
