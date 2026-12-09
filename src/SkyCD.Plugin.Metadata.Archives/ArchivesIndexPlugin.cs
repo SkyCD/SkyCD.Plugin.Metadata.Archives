@@ -39,22 +39,23 @@ public sealed class ArchivesIndexPlugin : IMetadataGatherer, IPluginLoggerConsum
     public string DisplayName => "Archives Index";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.Index;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.IndexSource is not null && input.IndexQueue is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.IndexSource is not null && input.IndexQueue is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        var data = await GetWorkItemsAsync(input.IndexSource!, cancellationToken).ConfigureAwait(false);
-        input.IndexQueue!.Enqueue(data);
-        return MetadataGatheringResult.Success(SourceId, null, NoFacts);
-    }
+        if (input.IndexSource is not { } source || input.IndexQueue is not { } queue)
+            return MetadataGatheringResult.Skip(SourceId);
 
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        var items = await GetWorkItemsAsync(source, cancellationToken).ConfigureAwait(false);
+        queue.Enqueue(items);
+        return MetadataGatheringResult.Success(SourceId);
+    }
 
     private readonly ArchiveIndexLimits limits;
     private readonly IPluginTemporaryFileService temporaryFiles;

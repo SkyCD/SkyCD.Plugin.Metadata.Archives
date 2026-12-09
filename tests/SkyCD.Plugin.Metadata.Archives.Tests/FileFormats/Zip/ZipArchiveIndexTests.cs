@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -16,6 +17,33 @@ namespace SkyCD.Plugin.Host.Tests;
 
 public sealed class ZipArchiveIndexTests
 {
+    [Fact]
+    public async Task GatherAsync_ContributesAReadableArchiveMember()
+    {
+        using var zip = CreateZip(("safe.txt", "payload"));
+        var gatherer = new ArchivesIndexPlugin(TestTemporaryFiles.Instance);
+        var queue = new IndexQueue();
+        using var input = new MetadataGatheringInput { IndexSource = RequestFor(zip, "sample.zip"), IndexQueue = queue };
+        var target = MetadataTarget.Text("sample.zip");
+        var properties = new Dictionary<string, object>();
+
+        Assert.True(gatherer.IsSupported(target, input, properties));
+        var result = await gatherer.GatherAsync(target, properties, input, CancellationToken.None);
+        Assert.True(result.Succeeded);
+        await using var set = Assert.IsType<IndexWorkItemSet>(queue.Items);
+        var member = Assert.Single(set.Items);
+        await using var content = await member.OpenSource(CancellationToken.None);
+        using var reader = new StreamReader(content);
+        Assert.Equal("payload", await reader.ReadToEndAsync());
+    }
+
+    private sealed class IndexQueue : IIndexWorkItemQueue
+    {
+        public IndexWorkItemSet? Items { get; private set; }
+
+        public void Enqueue(IndexWorkItemSet items) => Items = items;
+    }
+
     [Fact]
     public async Task GetWorkItemsAsync_ReturnsSafeEntries_AndSkipsUnsafePaths()
     {
@@ -148,28 +176,6 @@ public sealed class ZipArchiveIndexTests
         public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
         protected override void Dispose(bool disposing)
         {
-        }
-    }
-
-    private sealed class TestMetadataCapability : IMediaMetadataCapability
-    {
-        public MediaDescriptor Descriptor { get; } = new(
-            Extensions: ["*"],
-            ContentTypes: ["*"],
-            Schema: new MediaMetadataSchema("test.schema", 1,
-                [new MediaMetadataField("indexed", MediaMetadataType.Text)]),
-            Priority: 0,
-            IsOptIn: false);
-
-        public Task<MediaExtractionResult> ExtractAsync(
-            MediaItem item,
-            IMediaSource source,
-            IProgress<MediaProgress>? progress,
-            CancellationToken cancellationToken)
-        {
-            return Task.FromResult(new MediaExtractionResult([
-                new MediaMetadataValue("indexed", MediaMetadataType.Text, Text: "yes")
-            ]));
         }
     }
 }
