@@ -6,7 +6,6 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Indexing;
-using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Archives;
 using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Cab.Tests;
@@ -555,28 +554,6 @@ public sealed class CabArchiveIndexTests
             }
 
             base.Dispose(disposing);
-        }
-    }
-
-    private sealed class TestMetadataCapability : IMediaMetadataCapability
-    {
-        public MediaDescriptor Descriptor { get; } = new(
-            Extensions: ["*"],
-            ContentTypes: ["*"],
-            Schema: new MediaMetadataSchema("test.schema", 1,
-                [new MediaMetadataField("indexed", MediaMetadataType.Text)]),
-            Priority: 0,
-            IsOptIn: false);
-
-        public Task<MediaExtractionResult> ExtractAsync(
-            MediaItem item,
-            IMediaSource source,
-            IProgress<MediaProgress>? progress,
-            CancellationToken cancellationToken)
-        {
-            return Task.FromResult(new MediaExtractionResult([
-                new MediaMetadataValue("indexed", MediaMetadataType.Text, Text: "yes")
-            ]));
         }
     }
 }
