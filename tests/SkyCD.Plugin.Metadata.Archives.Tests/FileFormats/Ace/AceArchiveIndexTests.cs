@@ -118,9 +118,8 @@ public sealed class AceArchiveIndexTests
     {
         await using var archive = AceTestArchiveBuilder.CreateEncrypted(("secret.txt", "hidden"));
 
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
         var logger = new RecordingLogger();
-        plugin.InitializeLogger(logger);
+        var plugin = new ArchivesIndexPlugin(TemporaryFiles, logger);
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive.ToArray(), "locked.ace"));
 
         Assert.Empty(set.Items);
@@ -129,7 +128,7 @@ public sealed class AceArchiveIndexTests
         Assert.Equal("ACE indexing skipped 1 items (ACE_ENCRYPTED).", Assert.Single(logger.Messages));
     }
 
-    private sealed class RecordingLogger : IPluginLogger
+    private sealed class RecordingLogger : ILogger
     {
         public List<string> Messages { get; } = [];
 

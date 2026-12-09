@@ -20,7 +20,7 @@ public sealed class RarArchiveIndexTests
     [Fact]
     public void Constructor_RejectsInvalidLimits()
     {
-        Assert.Throws<ArgumentNullException>(() => new ArchivesIndexPlugin(TemporaryFiles, null!));
+        Assert.Throws<ArgumentNullException>(() => new ArchivesIndexPlugin(TemporaryFiles, limits: null!));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 0)));
     }

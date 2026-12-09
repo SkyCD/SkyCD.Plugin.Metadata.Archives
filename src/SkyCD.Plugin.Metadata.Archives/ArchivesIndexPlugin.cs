@@ -33,7 +33,7 @@ namespace SkyCD.Plugin.Metadata.Archives;
 /// one format reader per extension; readers extract into a temporary directory with bounded resource usage
 /// and the returned set removes those files when disposed.
 /// </summary>
-public sealed class ArchivesIndexPlugin : IMetadataGatherer, IPluginLoggerConsumer
+public sealed class ArchivesIndexPlugin : IMetadataGatherer
 {
     public string SourceId => "SkyCD.Plugin.Metadata.Archives";
     public string DisplayName => "Archives Index";
@@ -60,12 +60,12 @@ public sealed class ArchivesIndexPlugin : IMetadataGatherer, IPluginLoggerConsum
     private readonly ArchiveIndexLimits limits;
     private readonly IPluginTemporaryFileService temporaryFiles;
 
-    private IPluginLogger? logger;
+    private readonly ILogger? logger;
 
-    public void InitializeLogger(IPluginLogger logger) => this.logger = logger;
-
-    public ArchivesIndexPlugin(IPluginTemporaryFileService temporaryFiles) : this(temporaryFiles, ArchiveIndexLimits.Default)
+    public ArchivesIndexPlugin(IPluginTemporaryFileService temporaryFiles, ILogger? logger = null)
+        : this(temporaryFiles, ArchiveIndexLimits.Default)
     {
+        this.logger = logger;
     }
 
     internal ArchivesIndexPlugin(IPluginTemporaryFileService temporaryFiles, ArchiveIndexLimits limits)
