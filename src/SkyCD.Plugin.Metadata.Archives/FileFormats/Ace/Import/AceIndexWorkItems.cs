@@ -10,7 +10,7 @@ using SharpCompress.Common.Ace.Headers;
 using SharpCompress.Readers;
 using SharpCompress.Readers.Ace;
 using AceCompressionType = SharpCompress.Common.CompressionType;
-using SkyCD.PackagePaths;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Ace.Parsing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
@@ -135,8 +135,8 @@ internal static class AceIndexWorkItems
                 continue;
             }
 
-            if (!PackageEntryPath.TryNormalize(name, out var normalized, out var safe) || !safe
-                || !PackageEntryPath.TryResolveUnderRoot(workspace.Path, normalized, out var fullPath,
+            if (!ArchiveEntryPath.TryNormalize(name, out var normalized, out var safe) || !safe
+                || !ArchiveEntryPath.TryResolveUnderRoot(workspace.Path, normalized, out var fullPath,
                     suppressErrors: true))
             {
                 skipped.Add(new ArchiveSkipEntry(name, UnsafeCode,

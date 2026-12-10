@@ -11,7 +11,7 @@ using SharpCompress.Common;
 using SharpCompress.Compressors.BZip2;
 using SharpCompress.Compressors.Xz;
 using SharpCompress.Compressors.ZStandard;
-using SkyCD.PackagePaths;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
@@ -104,9 +104,9 @@ internal static class TarMetadataWorkItems
             return null;
         }
 
-        if (!PackageEntryPath.TryNormalize(entry.Name, out var normalized, out var safe, PackageEntryPathRules.RejectControlCharacters)
+        if (!ArchiveEntryPath.TryNormalize(entry.Name, out var normalized, out var safe, ArchiveEntryPathRules.RejectControlCharacters)
             || !safe
-            || !PackageEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+            || !ArchiveEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
         {
             return null;
         }

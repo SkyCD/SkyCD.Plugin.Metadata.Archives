@@ -6,7 +6,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using SkyCD.PackagePaths;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Lha.Parsing;
@@ -96,9 +96,9 @@ internal static class LhaIndexWorkItems
                 continue;
             }
 
-            if (!PackageEntryPath.TryNormalize(entry.Name, out var normalized, out var safe)
+            if (!ArchiveEntryPath.TryNormalize(entry.Name, out var normalized, out var safe)
                 || !safe
-                || !PackageEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+                || !ArchiveEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
             {
                 continue;
             }

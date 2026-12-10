@@ -8,7 +8,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using SkyCD.PackagePaths;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
@@ -119,9 +119,9 @@ internal static class RarIndexWorkItems
                 continue;
             }
 
-            if (!PackageEntryPath.TryNormalize(entry.Key, out var normalized, out var safe, PackageEntryPathRules.SkipCurrentDirectorySegments)
+            if (!ArchiveEntryPath.TryNormalize(entry.Key, out var normalized, out var safe, ArchiveEntryPathRules.SkipCurrentDirectorySegments)
                 || !safe
-                || !PackageEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+                || !ArchiveEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
             {
                 continue;
             }

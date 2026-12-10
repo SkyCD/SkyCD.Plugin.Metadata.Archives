@@ -22,5 +22,4 @@ jobs:
     uses: SkyCD/SkyCD/.github/workflows/plugin-release.yml@main
     with:
       publish: true
-      skycd-ref: main
       version: ${{ inputs.version || '' }}
