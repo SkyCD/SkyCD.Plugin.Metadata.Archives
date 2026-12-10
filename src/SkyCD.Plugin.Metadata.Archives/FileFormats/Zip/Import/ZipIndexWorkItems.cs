@@ -95,13 +95,13 @@ internal static class ZipIndexWorkItems
         }
 
         var modified = TryGetModified(entry);
-        if (!FsPath.TryNormalizeEntryName(entry.FullName, out var normalized, out var safe))
+        if (FsPath.TryNormalizeEntryName(entry.FullName) is not (true, var normalized, var safe))
         {
             return null;
         }
 
         var length = TryGetLength(entry);
-        if (index > limits.MaxEntries || !safe || !FsPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+        if (index > limits.MaxEntries || !safe || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
         {
             return null;
         }

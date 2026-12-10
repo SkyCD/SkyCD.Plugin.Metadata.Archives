@@ -94,9 +94,9 @@ internal static class ArjIndexWorkItems
                 continue;
             }
 
-            if (!FsPath.TryNormalizeEntryName(entry.Key, out var normalized, out var safe)
+            if (FsPath.TryNormalizeEntryName(entry.Key) is not (true, var normalized, var safe)
                 || !safe
-                || !FsPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+                || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
             {
                 continue;
             }

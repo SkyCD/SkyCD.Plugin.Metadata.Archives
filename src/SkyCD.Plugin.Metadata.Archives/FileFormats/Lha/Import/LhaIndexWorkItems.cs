@@ -96,9 +96,9 @@ internal static class LhaIndexWorkItems
                 continue;
             }
 
-            if (!FsPath.TryNormalizeEntryName(entry.Name, out var normalized, out var safe)
+            if (FsPath.TryNormalizeEntryName(entry.Name) is not (true, var normalized, var safe)
                 || !safe
-                || !FsPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+                || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
             {
                 continue;
             }

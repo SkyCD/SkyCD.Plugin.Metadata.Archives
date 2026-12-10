@@ -105,9 +105,9 @@ internal static class TarMetadataWorkItems
             return null;
         }
 
-        if (!FsPath.TryNormalizeEntryName(entry.Name, out var normalized, out var safe, EntryPathRules.RejectControlCharacters)
+        if (FsPath.TryNormalizeEntryName(entry.Name, EntryPathRules.RejectControlCharacters) is not (true, var normalized, var safe)
             || !safe
-            || !FsPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+            || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
         {
             return null;
         }

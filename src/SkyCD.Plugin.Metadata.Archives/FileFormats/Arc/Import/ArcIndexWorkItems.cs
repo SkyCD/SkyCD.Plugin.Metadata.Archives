@@ -138,9 +138,9 @@ internal static class ArcIndexWorkItems
                 continue;
             }
 
-            if (!FsPath.TryNormalizeEntryName(name, out var normalized, out var safe) || !safe
+            if (FsPath.TryNormalizeEntryName(name) is not (true, var normalized, var safe) || !safe
                 || !seenNames.Add(normalized)
-                || !FsPath.TryResolveUnderRoot(workspace.Path, normalized, out var fullPath)
+                || FsPath.TryResolveUnderRoot(workspace.Path, normalized) is not (true, var fullPath)
                 || File.Exists(fullPath))
             {
                 continue;

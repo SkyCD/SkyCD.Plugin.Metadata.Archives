@@ -96,9 +96,9 @@ internal static class ZooIndexWorkItems
             return null;
         }
 
-        if (!FsPath.TryNormalizeEntryName(entry.Path, out var normalized, out var safe)
+        if (FsPath.TryNormalizeEntryName(entry.Path) is not (true, var normalized, var safe)
             || !safe
-            || !FsPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+            || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
         {
             return null;
         }

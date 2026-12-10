@@ -120,9 +120,9 @@ internal static class RarIndexWorkItems
                 continue;
             }
 
-            if (!FsPath.TryNormalizeEntryName(entry.Key, out var normalized, out var safe, EntryPathRules.SkipCurrentDirectorySegments)
+            if (FsPath.TryNormalizeEntryName(entry.Key, EntryPathRules.SkipCurrentDirectorySegments) is not (true, var normalized, var safe)
                 || !safe
-                || !FsPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+                || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
             {
                 continue;
             }

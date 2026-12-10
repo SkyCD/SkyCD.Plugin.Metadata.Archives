@@ -97,14 +97,14 @@ internal static class SevenZipIndexWorkItems
         }
 
         var modified = TryGetModified(entry);
-        if (!FsPath.TryNormalizeEntryName(entry.Key, out var normalized, out var safe))
+        if (FsPath.TryNormalizeEntryName(entry.Key) is not (true, var normalized, var safe))
         {
             return null;
         }
 
         var length = TryGetLength(entry);
         if (index > limits.MaxEntries || !safe ||
-            !FsPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+            FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
         {
             return null;
         }

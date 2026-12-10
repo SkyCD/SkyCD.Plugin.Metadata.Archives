@@ -135,9 +135,9 @@ internal static class AceIndexWorkItems
                 continue;
             }
 
-            if (!FsPath.TryNormalizeEntryName(name, out var normalized, out var safe) || !safe
-                || !FsPath.TryResolveUnderRoot(workspace.Path, normalized, out var fullPath,
-                    suppressErrors: true))
+            if (FsPath.TryNormalizeEntryName(name) is not (true, var normalized, var safe) || !safe
+                || FsPath.TryResolveUnderRoot(workspace.Path, normalized,
+                    suppressErrors: true) is not (true, var fullPath))
             {
                 skipped.Add(new ArchiveSkipEntry(name, UnsafeCode,
                     "The entry path escapes the extraction directory."));

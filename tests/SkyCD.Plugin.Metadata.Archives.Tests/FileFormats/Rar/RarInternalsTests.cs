@@ -118,7 +118,8 @@ public sealed class RarInternalsTests
     [InlineData("C:\\windows\\file.txt", "C:/windows/file.txt", false)]
     public void EntryPath_NormalizesAndFlagsUnsafePaths(string raw, string expected, bool safe)
     {
-        Assert.True(FsPath.TryNormalizeEntryName(raw, out var normalized, out var isSafe, EntryPathRules.SkipCurrentDirectorySegments));
+        var (success, normalized, isSafe) = FsPath.TryNormalizeEntryName(raw, EntryPathRules.SkipCurrentDirectorySegments);
+        Assert.True(success);
         Assert.Equal(expected, normalized);
         Assert.Equal(safe, isSafe);
     }
@@ -128,7 +129,7 @@ public sealed class RarInternalsTests
     [InlineData("   ")]
     public void EntryPath_RejectsEmptyNames(string raw)
     {
-        Assert.False(FsPath.TryNormalizeEntryName(raw, out _, out _, EntryPathRules.SkipCurrentDirectorySegments));
+        Assert.False(FsPath.TryNormalizeEntryName(raw, EntryPathRules.SkipCurrentDirectorySegments).Success);
     }
 
     [Fact]
@@ -137,9 +138,10 @@ public sealed class RarInternalsTests
         using var workspace = new TestWorkspace();
         var root = workspace.Root;
 
-        Assert.True(FsPath.TryResolveUnderRoot(root, "sub/file.txt", out var inside));
+        var (success, inside) = FsPath.TryResolveUnderRoot(root, "sub/file.txt");
+        Assert.True(success);
         Assert.StartsWith(root, inside, StringComparison.OrdinalIgnoreCase);
-        Assert.False(FsPath.TryResolveUnderRoot(root, "../outside.txt", out _));
+        Assert.False(FsPath.TryResolveUnderRoot(root, "../outside.txt").Success);
     }
 
     [Theory]

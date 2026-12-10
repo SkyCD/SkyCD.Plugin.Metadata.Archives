@@ -175,17 +175,10 @@ internal static class CabIndexWorkItems
                     continue;
                 }
 
-                var candidate = string.Empty;
-                var fullPathCandidate = string.Empty;
-                var safeName = FsPath.TryNormalizeEntryName(NameOf(entry, legacyNames), out candidate, out var safe);
-                var keep = safeName
-                           && safe
-                           && uniqueNames.Add(candidate)
-                           && FsPath.TryResolveUnderRoot(tempRoot, candidate, out fullPathCandidate)
-                           && !budget.IsExhausted(uniqueNames.Count, entry.Size, limits);
-                var normalized = candidate;
-                var fullPath = fullPathCandidate;
-                if (!keep)
+                var (hasName, normalized, safe) = FsPath.TryNormalizeEntryName(NameOf(entry, legacyNames));
+                if (!hasName || !safe || !uniqueNames.Add(normalized)
+                    || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath)
+                    || budget.IsExhausted(uniqueNames.Count, entry.Size, limits))
                 {
                     // Unsafe, duplicate, or over-budget: the entry contributes no work item.
                     continue;
