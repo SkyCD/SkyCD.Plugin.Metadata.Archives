@@ -1,5 +1,3 @@
-using System;
-using System.IO;
 using SkyCD.IO.FileSystem.Enums;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.IO.FileSystem.Results;
@@ -17,24 +15,6 @@ internal static class ArchiveEntryPath
             return FsPath.NormalizeEntryName(name, rules);
         }
         catch (EmptyEntryNameException)
-        {
-            return null;
-        }
-    }
-
-    internal static string? ResolveUnderRootOrNull(string root, string name, bool skipInvalidPaths = false)
-    {
-        try
-        {
-            return FsPath.ResolveUnderRoot(root, name);
-        }
-        catch (PathOutsideRootException)
-        {
-            return null;
-        }
-        catch (Exception exception) when (skipInvalidPaths
-                                          && exception is ArgumentException or NotSupportedException
-                                              or PathTooLongException)
         {
             return null;
         }

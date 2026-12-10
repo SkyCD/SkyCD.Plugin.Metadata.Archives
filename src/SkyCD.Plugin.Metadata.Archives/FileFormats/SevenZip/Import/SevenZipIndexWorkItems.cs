@@ -1,3 +1,4 @@
+using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.SDK.Services;
@@ -104,7 +105,7 @@ internal static class SevenZipIndexWorkItems
 
         var length = TryGetLength(entry);
         if (index > limits.MaxEntries || !safe ||
-            ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
+            FsPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
         {
             return null;
         }

@@ -1,3 +1,4 @@
+using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.SDK.Services;
@@ -96,7 +97,7 @@ internal static class ArjIndexWorkItems
 
             if (ArchiveEntryPath.NormalizeOrNull(entry.Key) is not (var normalized, var safe)
                 || !safe
-                || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
+                || FsPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
             {
                 continue;
             }

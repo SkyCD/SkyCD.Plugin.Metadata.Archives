@@ -1,3 +1,4 @@
+using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.IO.FileSystem.Enums;
@@ -107,7 +108,7 @@ internal static class TarMetadataWorkItems
 
         if (ArchiveEntryPath.NormalizeOrNull(entry.Name, EntryPathRules.RejectControlCharacters) is not (var normalized, var safe)
             || !safe
-            || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
+            || FsPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
         {
             return null;
         }

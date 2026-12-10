@@ -1,3 +1,4 @@
+using FsPath = SkyCD.IO.FileSystem.Path;
 using SkyCD.SDK.Services;
 using System.Collections.Generic;
 using System.IO;
@@ -98,7 +99,7 @@ internal static class ZooIndexWorkItems
 
         if (ArchiveEntryPath.NormalizeOrNull(entry.Path) is not (var normalized, var safe)
             || !safe
-            || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
+            || FsPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
         {
             return null;
         }

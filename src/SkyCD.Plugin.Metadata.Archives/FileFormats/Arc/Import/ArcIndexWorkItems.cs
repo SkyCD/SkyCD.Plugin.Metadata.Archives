@@ -1,3 +1,4 @@
+using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.SDK.Services;
@@ -140,7 +141,7 @@ internal static class ArcIndexWorkItems
 
             if (ArchiveEntryPath.NormalizeOrNull(name) is not (var normalized, var safe) || !safe
                 || !seenNames.Add(normalized)
-                || ArchiveEntryPath.ResolveUnderRootOrNull(workspace.Path, normalized) is not { } fullPath
+                || FsPath.ResolveUnderRootOrNull(workspace.Path, normalized) is not { } fullPath
                 || File.Exists(fullPath))
             {
                 continue;
