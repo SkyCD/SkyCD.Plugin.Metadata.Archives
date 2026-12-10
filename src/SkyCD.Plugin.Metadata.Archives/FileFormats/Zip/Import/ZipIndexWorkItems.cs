@@ -7,7 +7,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using FsPath = SkyCD.IO.FileSystem.Path;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
@@ -95,13 +95,13 @@ internal static class ZipIndexWorkItems
         }
 
         var modified = TryGetModified(entry);
-        if (FsPath.TryNormalizeEntryName(entry.FullName) is not (true, var normalized, var safe))
+        if (ArchiveEntryPath.NormalizeOrNull(entry.FullName) is not (var normalized, var safe))
         {
             return null;
         }
 
         var length = TryGetLength(entry);
-        if (index > limits.MaxEntries || !safe || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
+        if (index > limits.MaxEntries || !safe || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
         {
             return null;
         }

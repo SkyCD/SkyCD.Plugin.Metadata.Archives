@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using SharpCompress.Common;
 using SharpCompress.Readers;
 using SharpCompress.Readers.Arc;
-using FsPath = SkyCD.IO.FileSystem.Path;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
@@ -138,9 +138,9 @@ internal static class ArcIndexWorkItems
                 continue;
             }
 
-            if (FsPath.TryNormalizeEntryName(name) is not (true, var normalized, var safe) || !safe
+            if (ArchiveEntryPath.NormalizeOrNull(name) is not (var normalized, var safe) || !safe
                 || !seenNames.Add(normalized)
-                || FsPath.TryResolveUnderRoot(workspace.Path, normalized) is not (true, var fullPath)
+                || ArchiveEntryPath.ResolveUnderRootOrNull(workspace.Path, normalized) is not { } fullPath
                 || File.Exists(fullPath))
             {
                 continue;

@@ -1,3 +1,4 @@
+using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.IO.FileSystem.Enums;
 using System;
 using System.IO;
@@ -118,8 +119,7 @@ public sealed class RarInternalsTests
     [InlineData("C:\\windows\\file.txt", "C:/windows/file.txt", false)]
     public void EntryPath_NormalizesAndFlagsUnsafePaths(string raw, string expected, bool safe)
     {
-        var (success, normalized, isSafe) = FsPath.TryNormalizeEntryName(raw, EntryPathRules.SkipCurrentDirectorySegments);
-        Assert.True(success);
+        var (normalized, isSafe) = FsPath.NormalizeEntryName(raw, EntryPathRules.SkipCurrentDirectorySegments);
         Assert.Equal(expected, normalized);
         Assert.Equal(safe, isSafe);
     }
@@ -129,7 +129,8 @@ public sealed class RarInternalsTests
     [InlineData("   ")]
     public void EntryPath_RejectsEmptyNames(string raw)
     {
-        Assert.False(FsPath.TryNormalizeEntryName(raw, EntryPathRules.SkipCurrentDirectorySegments).Success);
+        Assert.Throws<EmptyEntryNameException>(() =>
+            FsPath.NormalizeEntryName(raw, EntryPathRules.SkipCurrentDirectorySegments));
     }
 
     [Fact]
@@ -138,10 +139,9 @@ public sealed class RarInternalsTests
         using var workspace = new TestWorkspace();
         var root = workspace.Root;
 
-        var (success, inside) = FsPath.TryResolveUnderRoot(root, "sub/file.txt");
-        Assert.True(success);
+        var inside = FsPath.ResolveUnderRoot(root, "sub/file.txt");
         Assert.StartsWith(root, inside, StringComparison.OrdinalIgnoreCase);
-        Assert.False(FsPath.TryResolveUnderRoot(root, "../outside.txt").Success);
+        Assert.Throws<PathOutsideRootException>(() => FsPath.ResolveUnderRoot(root, "../outside.txt"));
     }
 
     [Theory]

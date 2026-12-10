@@ -10,7 +10,7 @@ using SharpCompress.Common.Ace.Headers;
 using SharpCompress.Readers;
 using SharpCompress.Readers.Ace;
 using AceCompressionType = SharpCompress.Common.CompressionType;
-using FsPath = SkyCD.IO.FileSystem.Path;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Ace.Parsing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
@@ -135,9 +135,9 @@ internal static class AceIndexWorkItems
                 continue;
             }
 
-            if (FsPath.TryNormalizeEntryName(name) is not (true, var normalized, var safe) || !safe
-                || FsPath.TryResolveUnderRoot(workspace.Path, normalized,
-                    suppressErrors: true) is not (true, var fullPath))
+            if (ArchiveEntryPath.NormalizeOrNull(name) is not (var normalized, var safe) || !safe
+                || ArchiveEntryPath.ResolveUnderRootOrNull(workspace.Path, normalized,
+                    skipInvalidPaths: true) is not { } fullPath)
             {
                 skipped.Add(new ArchiveSkipEntry(name, UnsafeCode,
                     "The entry path escapes the extraction directory."));

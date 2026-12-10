@@ -7,7 +7,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using FsPath = SkyCD.IO.FileSystem.Path;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Lha.Parsing;
 using SkyCD.Plugin.Metadata.Archives.Models;
@@ -96,9 +96,9 @@ internal static class LhaIndexWorkItems
                 continue;
             }
 
-            if (FsPath.TryNormalizeEntryName(entry.Name) is not (true, var normalized, var safe)
+            if (ArchiveEntryPath.NormalizeOrNull(entry.Name) is not (var normalized, var safe)
                 || !safe
-                || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath))
+                || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
             {
                 continue;
             }

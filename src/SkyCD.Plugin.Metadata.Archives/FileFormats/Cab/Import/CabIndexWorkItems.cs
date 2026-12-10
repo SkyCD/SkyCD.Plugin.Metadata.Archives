@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using RecursiveAI.OneArchive;
 using RecursiveAI.OneArchive.Cab;
 using RecursiveAI.OneCompress;
-using FsPath = SkyCD.IO.FileSystem.Path;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
@@ -175,9 +175,8 @@ internal static class CabIndexWorkItems
                     continue;
                 }
 
-                var (hasName, normalized, safe) = FsPath.TryNormalizeEntryName(NameOf(entry, legacyNames));
-                if (!hasName || !safe || !uniqueNames.Add(normalized)
-                    || FsPath.TryResolveUnderRoot(tempRoot, normalized) is not (true, var fullPath)
+                if (ArchiveEntryPath.NormalizeOrNull(NameOf(entry, legacyNames)) is not (var normalized, true) || !uniqueNames.Add(normalized)
+                    || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath
                     || budget.IsExhausted(uniqueNames.Count, entry.Size, limits))
                 {
                     // Unsafe, duplicate, or over-budget: the entry contributes no work item.
