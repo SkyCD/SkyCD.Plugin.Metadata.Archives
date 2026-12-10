@@ -1,6 +1,6 @@
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
-using EntryPathRules = SkyCD.IO.FileSystem.EntryPathRules;
+using SkyCD.IO.FileSystem.Enums;
 using SkyCD.SDK.Services;
 using SharpCompress.Common;
 using SharpCompress.Readers.Rar;

@@ -1,4 +1,4 @@
-using EntryPathRules = SkyCD.IO.FileSystem.EntryPathRules;
+using SkyCD.IO.FileSystem.Enums;
 using System;
 using System.IO;
 using System.Linq;
