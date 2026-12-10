@@ -1,14 +1,14 @@
+using FsStream = SkyCD.IO.FileSystem.Stream;
+using StreamCopyLimitExceededException = SkyCD.IO.FileSystem.StreamCopyLimitExceededException;
 using SkyCD.SDK.Services;
 using SharpCompress.Compressors.BZip2;
 using SharpCompress.Compressors;
-using System.Buffers;
 using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Bzip2.Parsing;
-using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Bzip2.Import;
@@ -55,7 +55,7 @@ internal static class Bzip2IndexWorkItems
                 written = await ExtractAsync(archiveStream, fullPath, limits.MaxEntryBytes, cancellationToken)
                     .ConfigureAwait(false);
             }
-            catch (ArchiveEntryLimitExceededException)
+            catch (StreamCopyLimitExceededException)
             {
                 workspace.Dispose();
                 return IndexWorkItemSet.Empty;
@@ -98,29 +98,7 @@ internal static class Bzip2IndexWorkItems
         await using var output = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
             CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
 
-        var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferBytes);
-        try
-        {
-            long written = 0;
-            int read;
-            while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)
-                       .ConfigureAwait(false)) > 0)
-            {
-                written += read;
-                if (written > maxBytes)
-                {
-                    throw new ArchiveEntryLimitExceededException();
-                }
-
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-            }
-
-            return written;
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
+        return await FsStream.CopyBoundedAsync(input, output, maxBytes, cancellationToken).ConfigureAwait(false);
     }
 
     private static Task<Stream> OpenExtractedAsync(string path, CancellationToken cancellationToken)

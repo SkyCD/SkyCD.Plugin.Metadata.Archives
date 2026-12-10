@@ -1,6 +1,7 @@
+using FsStream = SkyCD.IO.FileSystem.Stream;
+using StreamCopyLimitExceededException = SkyCD.IO.FileSystem.StreamCopyLimitExceededException;
 using SkyCD.SDK.Services;
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -8,9 +9,8 @@ using System.Threading.Tasks;
 using SharpCompress.Common;
 using SharpCompress.Readers;
 using SharpCompress.Readers.Arc;
-using SkyCD.Plugin.Metadata.Archives.Import;
+using FsPath = SkyCD.IO.FileSystem.Path;
 using SkyCD.SDK.Capabilities.Indexing;
-using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Arc.Import;
@@ -138,9 +138,9 @@ internal static class ArcIndexWorkItems
                 continue;
             }
 
-            if (!ArchiveEntryPath.TryNormalize(name, out var normalized, out var safe) || !safe
+            if (!FsPath.TryNormalizeEntryName(name, out var normalized, out var safe) || !safe
                 || !seenNames.Add(normalized)
-                || !ArchiveEntryPath.TryResolveUnderRoot(workspace.Path, normalized, out var fullPath)
+                || !FsPath.TryResolveUnderRoot(workspace.Path, normalized, out var fullPath)
                 || File.Exists(fullPath))
             {
                 continue;
@@ -167,7 +167,7 @@ internal static class ArcIndexWorkItems
                 written = await ExtractEntryAsync(reader, fullPath, Math.Min(limits.MaxEntryBytes, remainingBytes),
                     cancellationToken).ConfigureAwait(false);
             }
-            catch (ArchiveEntryLimitExceededException)
+            catch (StreamCopyLimitExceededException)
             {
                 DeleteQuietly(fullPath);
                 if (!TrySkipEntry(archive, dataStart, entry.CompressedSize))
@@ -235,38 +235,7 @@ internal static class ArcIndexWorkItems
         await using var input = await reader.OpenEntryStreamAsync(cancellationToken).ConfigureAwait(false);
         await using var output = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
             CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        return await CopyBoundedAsync(input, output, maxBytes, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<long> CopyBoundedAsync(
-        Stream input,
-        Stream output,
-        long maxBytes,
-        CancellationToken cancellationToken)
-    {
-        var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferBytes);
-        try
-        {
-            var written = 0L;
-            int read;
-            while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)
-                       .ConfigureAwait(false)) > 0)
-            {
-                written += read;
-                if (written > maxBytes)
-                {
-                    throw new ArchiveEntryLimitExceededException();
-                }
-
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-            }
-
-            return written;
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
+        return await FsStream.CopyBoundedAsync(input, output, maxBytes, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

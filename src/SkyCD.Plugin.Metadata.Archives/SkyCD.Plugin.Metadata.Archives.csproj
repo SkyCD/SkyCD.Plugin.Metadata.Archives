@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
+        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.0.0]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
         <PackageReference Include="Hst.Compression" Version="1.0.104"/>
         <PackageReference Include="RecursiveAI.OneArchive" Version="1.2.0"/>

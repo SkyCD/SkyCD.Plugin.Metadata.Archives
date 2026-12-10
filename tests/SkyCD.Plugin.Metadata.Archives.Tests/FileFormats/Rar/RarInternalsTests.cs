@@ -1,10 +1,11 @@
+using EntryPathRules = SkyCD.IO.FileSystem.EntryPathRules;
 using System;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.Plugin.Metadata.Archives.Import;
+using FsPath = SkyCD.IO.FileSystem.Path;
 using SkyCD.Plugin.Metadata.Archives;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Rar;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Exceptions;
@@ -117,7 +118,7 @@ public sealed class RarInternalsTests
     [InlineData("C:\\windows\\file.txt", "C:/windows/file.txt", false)]
     public void EntryPath_NormalizesAndFlagsUnsafePaths(string raw, string expected, bool safe)
     {
-        Assert.True(ArchiveEntryPath.TryNormalize(raw, out var normalized, out var isSafe, ArchiveEntryPathRules.SkipCurrentDirectorySegments));
+        Assert.True(FsPath.TryNormalizeEntryName(raw, out var normalized, out var isSafe, EntryPathRules.SkipCurrentDirectorySegments));
         Assert.Equal(expected, normalized);
         Assert.Equal(safe, isSafe);
     }
@@ -127,7 +128,7 @@ public sealed class RarInternalsTests
     [InlineData("   ")]
     public void EntryPath_RejectsEmptyNames(string raw)
     {
-        Assert.False(ArchiveEntryPath.TryNormalize(raw, out _, out _, ArchiveEntryPathRules.SkipCurrentDirectorySegments));
+        Assert.False(FsPath.TryNormalizeEntryName(raw, out _, out _, EntryPathRules.SkipCurrentDirectorySegments));
     }
 
     [Fact]
@@ -136,9 +137,9 @@ public sealed class RarInternalsTests
         using var workspace = new TestWorkspace();
         var root = workspace.Root;
 
-        Assert.True(ArchiveEntryPath.TryResolveUnderRoot(root, "sub/file.txt", out var inside));
+        Assert.True(FsPath.TryResolveUnderRoot(root, "sub/file.txt", out var inside));
         Assert.StartsWith(root, inside, StringComparison.OrdinalIgnoreCase);
-        Assert.False(ArchiveEntryPath.TryResolveUnderRoot(root, "../outside.txt", out _));
+        Assert.False(FsPath.TryResolveUnderRoot(root, "../outside.txt", out _));
     }
 
     [Theory]

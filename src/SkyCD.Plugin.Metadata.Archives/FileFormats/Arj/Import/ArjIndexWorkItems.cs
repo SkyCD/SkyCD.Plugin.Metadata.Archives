@@ -1,16 +1,16 @@
+using FsStream = SkyCD.IO.FileSystem.Stream;
+using StreamCopyLimitExceededException = SkyCD.IO.FileSystem.StreamCopyLimitExceededException;
 using SkyCD.SDK.Services;
 using SharpCompress.Common;
 using SharpCompress.Readers.Arj;
 using SharpCompress.Readers;
-using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using SkyCD.Plugin.Metadata.Archives.Import;
+using FsPath = SkyCD.IO.FileSystem.Path;
 using SkyCD.SDK.Capabilities.Indexing;
-using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Arj.Import;
@@ -94,9 +94,9 @@ internal static class ArjIndexWorkItems
                 continue;
             }
 
-            if (!ArchiveEntryPath.TryNormalize(entry.Key, out var normalized, out var safe)
+            if (!FsPath.TryNormalizeEntryName(entry.Key, out var normalized, out var safe)
                 || !safe
-                || !ArchiveEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+                || !FsPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
             {
                 continue;
             }
@@ -145,12 +145,12 @@ internal static class ArjIndexWorkItems
             await using var input = await reader.OpenEntryStreamAsync(cancellationToken).ConfigureAwait(false);
             await using var output = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await CopyBoundedAsync(input, output, limits.MaxEntryBytes, cancellationToken).ConfigureAwait(false);
+            await FsStream.CopyBoundedAsync(input, output, limits.MaxEntryBytes, cancellationToken).ConfigureAwait(false);
 
             return (new IndexWorkItem(normalized, length, token => OpenExtractedAsync(fullPath, token),
                 TryGetModified(entry)), false);
         }
-        catch (ArchiveEntryLimitExceededException)
+        catch (StreamCopyLimitExceededException)
         {
             budget.Release(length);
             return (null, true);
@@ -168,35 +168,6 @@ internal static class ArjIndexWorkItems
         Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
         return Task.FromResult(stream);
-    }
-
-    private static async Task CopyBoundedAsync(
-        Stream input,
-        Stream output,
-        long maxBytes,
-        CancellationToken cancellationToken)
-    {
-        var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferBytes);
-        try
-        {
-            long written = 0;
-            int read;
-            while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)
-                       .ConfigureAwait(false)) > 0)
-            {
-                written += read;
-                if (written > maxBytes)
-                {
-                    throw new ArchiveEntryLimitExceededException();
-                }
-
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
     }
 
     private static long TryGetLength(IEntry entry)
