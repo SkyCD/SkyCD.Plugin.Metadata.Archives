@@ -25,8 +25,9 @@ Open **Options → Plugins → Browse** in SkyCD 3. Search for **Archive Content
 
 ## Run the tests
 
-With the .NET 10 SDK and read access to the SkyCD GitHub Packages NuGet source, run:
+With the .NET 10 SDK and read access to the SkyCD GitHub Packages NuGet source, run these commands from the repository root:
 
+    git clone --branch main https://github.com/SkyCD/SkyCD.git .host/SkyCD
     dotnet test tests/SkyCD.Plugin.Metadata.Archives.Tests/SkyCD.Plugin.Metadata.Archives.Tests.csproj -c Release
 
 ## License

@@ -6,8 +6,7 @@
         <PackageReference Include="SharpCompress" Version="0.50.8"/>
     </ItemGroup>
     <ItemGroup>
-        <!-- Shared with the disk image plugin: one extraction workspace and source buffer per index run. -->
-        <!-- Shared with the host and the disk image plugin: package and archive entry paths use the same rules. -->
+        <ProjectReference Include="../../.host/SkyCD/src/SkyCD.PackagePaths/SkyCD.PackagePaths.csproj" PrivateAssets="all" />
     </ItemGroup>
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
