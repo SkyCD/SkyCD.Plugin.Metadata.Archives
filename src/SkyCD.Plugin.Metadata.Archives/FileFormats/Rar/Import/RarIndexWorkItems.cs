@@ -1,5 +1,5 @@
 using FsStream = SkyCD.IO.FileSystem.Stream;
-using StreamCopyLimitExceededException = SkyCD.IO.FileSystem.StreamCopyLimitExceededException;
+using SkyCD.IO.FileSystem.Exceptions;
 using EntryPathRules = SkyCD.IO.FileSystem.EntryPathRules;
 using SkyCD.SDK.Services;
 using SharpCompress.Common;

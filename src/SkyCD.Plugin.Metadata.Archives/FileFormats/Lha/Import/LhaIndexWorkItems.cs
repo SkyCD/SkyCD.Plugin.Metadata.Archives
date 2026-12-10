@@ -1,5 +1,5 @@
 using FsStream = SkyCD.IO.FileSystem.Stream;
-using StreamCopyLimitExceededException = SkyCD.IO.FileSystem.StreamCopyLimitExceededException;
+using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.SDK.Services;
 using Hst.Compression.Lha;
 using System.Collections.Generic;
