@@ -1,3 +1,4 @@
+using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.IO.FileSystem.Enums;
@@ -122,7 +123,7 @@ internal static class RarIndexWorkItems
 
             if (ArchiveEntryPath.NormalizeOrNull(entry.Key, EntryPathRules.SkipCurrentDirectorySegments) is not (var normalized, var safe)
                 || !safe
-                || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
+                || FsPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
             {
                 continue;
             }

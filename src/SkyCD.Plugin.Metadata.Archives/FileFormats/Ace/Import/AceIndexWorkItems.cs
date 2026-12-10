@@ -1,3 +1,4 @@
+using FsPath = SkyCD.IO.FileSystem.Path;
 using SkyCD.SDK.Services;
 using System;
 using System.Buffers;
@@ -136,7 +137,7 @@ internal static class AceIndexWorkItems
             }
 
             if (ArchiveEntryPath.NormalizeOrNull(name) is not (var normalized, var safe) || !safe
-                || ArchiveEntryPath.ResolveUnderRootOrNull(workspace.Path, normalized,
+                || FsPath.ResolveUnderRootOrNull(workspace.Path, normalized,
                     skipInvalidPaths: true) is not { } fullPath)
             {
                 skipped.Add(new ArchiveSkipEntry(name, UnsafeCode,

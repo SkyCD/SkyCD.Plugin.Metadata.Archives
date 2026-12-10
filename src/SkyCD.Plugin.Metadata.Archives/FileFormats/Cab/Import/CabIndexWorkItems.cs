@@ -1,3 +1,4 @@
+using FsPath = SkyCD.IO.FileSystem.Path;
 using SkyCD.SDK.Services;
 using System;
 using System.Buffers;
@@ -176,7 +177,7 @@ internal static class CabIndexWorkItems
                 }
 
                 if (ArchiveEntryPath.NormalizeOrNull(NameOf(entry, legacyNames)) is not (var normalized, true) || !uniqueNames.Add(normalized)
-                    || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath
+                    || FsPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath
                     || budget.IsExhausted(uniqueNames.Count, entry.Size, limits))
                 {
                     // Unsafe, duplicate, or over-budget: the entry contributes no work item.
