@@ -1,16 +1,17 @@
+using FsStream = SkyCD.IO.FileSystem.Stream;
+using SkyCD.IO.FileSystem.Exceptions;
+using SkyCD.IO.FileSystem.Enums;
 using SkyCD.SDK.Services;
 using SharpCompress.Common;
 using SharpCompress.Readers.Rar;
 using SharpCompress.Readers;
-using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using SkyCD.PackagePaths;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
-using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Parsing;
@@ -119,9 +120,9 @@ internal static class RarIndexWorkItems
                 continue;
             }
 
-            if (!PackageEntryPath.TryNormalize(entry.Key, out var normalized, out var safe, PackageEntryPathRules.SkipCurrentDirectorySegments)
+            if (ArchiveEntryPath.NormalizeOrNull(entry.Key, EntryPathRules.SkipCurrentDirectorySegments) is not (var normalized, var safe)
                 || !safe
-                || !PackageEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+                || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
             {
                 continue;
             }
@@ -182,13 +183,13 @@ internal static class RarIndexWorkItems
             await using var input = reader.OpenEntryStream();
             await using var output = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            var written = await CopyBoundedAsync(input, output, limits.MaxEntryBytes, cancellationToken)
+            var written = await FsStream.CopyBoundedAsync(input, output, limits.MaxEntryBytes, cancellationToken)
                 .ConfigureAwait(false);
 
             return (new IndexWorkItem(normalized, written, token => OpenExtractedAsync(fullPath, token),
                 TryGetModified(entry)), false);
         }
-        catch (ArchiveEntryLimitExceededException)
+        catch (StreamCopyLimitExceededException)
         {
             return (null, true);
         }
@@ -204,37 +205,6 @@ internal static class RarIndexWorkItems
         Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
         return Task.FromResult(stream);
-    }
-
-    private static async Task<long> CopyBoundedAsync(
-        Stream input,
-        Stream output,
-        long maxBytes,
-        CancellationToken cancellationToken)
-    {
-        var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferBytes);
-        try
-        {
-            long written = 0;
-            int read;
-            while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)
-                       .ConfigureAwait(false)) > 0)
-            {
-                written += read;
-                if (written > maxBytes)
-                {
-                    throw new ArchiveEntryLimitExceededException();
-                }
-
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-            }
-
-            return written;
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
     }
 
     private static bool HasContent(IEntry entry)

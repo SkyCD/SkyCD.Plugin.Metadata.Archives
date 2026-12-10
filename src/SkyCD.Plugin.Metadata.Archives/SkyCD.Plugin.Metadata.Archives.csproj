@@ -1,13 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
+        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.0.0]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
         <PackageReference Include="Hst.Compression" Version="1.0.104"/>
         <PackageReference Include="RecursiveAI.OneArchive" Version="1.2.0"/>
         <PackageReference Include="SharpCompress" Version="0.50.8"/>
-    </ItemGroup>
-    <ItemGroup>
-        <!-- Shared with the disk image plugin: one extraction workspace and source buffer per index run. -->
-        <!-- Shared with the host and the disk image plugin: package and archive entry paths use the same rules. -->
     </ItemGroup>
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>

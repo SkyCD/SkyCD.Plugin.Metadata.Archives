@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using SkyCD.PackagePaths;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
@@ -96,9 +96,9 @@ internal static class ZooIndexWorkItems
             return null;
         }
 
-        if (!PackageEntryPath.TryNormalize(entry.Path, out var normalized, out var safe)
+        if (ArchiveEntryPath.NormalizeOrNull(entry.Path) is not (var normalized, var safe)
             || !safe
-            || !PackageEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+            || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
         {
             return null;
         }

@@ -1,5 +1,7 @@
+using FsStream = SkyCD.IO.FileSystem.Stream;
+using SkyCD.IO.FileSystem.Exceptions;
+using SkyCD.IO.FileSystem.Enums;
 using SkyCD.SDK.Services;
-using System.Buffers;
 using System.Collections.Generic;
 using System.Formats.Tar;
 using System.IO.Compression;
@@ -11,9 +13,8 @@ using SharpCompress.Common;
 using SharpCompress.Compressors.BZip2;
 using SharpCompress.Compressors.Xz;
 using SharpCompress.Compressors.ZStandard;
-using SkyCD.PackagePaths;
+using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Capabilities.Indexing;
-using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Tar.Import;
@@ -104,9 +105,9 @@ internal static class TarMetadataWorkItems
             return null;
         }
 
-        if (!PackageEntryPath.TryNormalize(entry.Name, out var normalized, out var safe, PackageEntryPathRules.RejectControlCharacters)
+        if (ArchiveEntryPath.NormalizeOrNull(entry.Name, EntryPathRules.RejectControlCharacters) is not (var normalized, var safe)
             || !safe
-            || !PackageEntryPath.TryResolveUnderRoot(tempRoot, normalized, out var fullPath))
+            || ArchiveEntryPath.ResolveUnderRootOrNull(tempRoot, normalized) is not { } fullPath)
         {
             return null;
         }
@@ -127,7 +128,7 @@ internal static class TarMetadataWorkItems
 
             await using var output = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 CopyBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await CopyBoundedAsync(entry.DataStream, output, limits.MaxEntryBytes, cancellationToken)
+            await FsStream.CopyBoundedAsync(entry.DataStream, output, limits.MaxEntryBytes, cancellationToken)
                 .ConfigureAwait(false);
 
             return new IndexWorkItem(normalized, length, token => OpenExtractedAsync(fullPath, token),
@@ -138,7 +139,7 @@ internal static class TarMetadataWorkItems
             budget.Release(length);
             throw;
         }
-        catch (ArchiveEntryLimitExceededException)
+        catch (StreamCopyLimitExceededException)
         {
             budget.Release(length);
             return null;
@@ -210,35 +211,6 @@ internal static class TarMetadataWorkItems
 
     private static bool IsRegularFile(TarEntryType entryType) =>
         entryType is TarEntryType.RegularFile or TarEntryType.V7RegularFile or TarEntryType.ContiguousFile;
-
-    private static async Task CopyBoundedAsync(
-        Stream input,
-        Stream output,
-        long maxBytes,
-        CancellationToken cancellationToken)
-    {
-        var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferBytes);
-        try
-        {
-            long written = 0;
-            int read;
-            while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)
-                       .ConfigureAwait(false)) > 0)
-            {
-                written += read;
-                if (written > maxBytes)
-                {
-                    throw new ArchiveEntryLimitExceededException();
-                }
-
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
-    }
 
     private static bool IsArchiveFailure(Exception exception) =>
         exception is InvalidDataException or IOException or NotSupportedException or ArgumentException
