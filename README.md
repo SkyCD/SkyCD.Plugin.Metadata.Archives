@@ -93,7 +93,3 @@ file entry.
 - Tests build small archives in memory and also use checked-in sample archives under
   `tests/SkyCD.Plugin.Metadata.Archives.Tests/Fixtures/` for formats the builders cannot produce.
   No external archive tools are needed to run them.
-
-## License
-
-[MIT](LICENSE). Bundled dependencies retain their own licenses.
