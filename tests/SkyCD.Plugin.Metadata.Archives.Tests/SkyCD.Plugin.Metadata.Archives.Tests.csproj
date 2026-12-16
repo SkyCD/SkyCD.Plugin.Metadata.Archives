@@ -21,7 +21,7 @@
         </None>
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.2]" />
+        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.4]" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Metadata.Archives/SkyCD.Plugin.Metadata.Archives.csproj" />
     </ItemGroup>
 </Project>
