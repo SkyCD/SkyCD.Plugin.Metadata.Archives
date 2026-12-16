@@ -32,11 +32,11 @@
       },
       "SkyCD.Testing": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.2, 3.0.0-alpha.2]",
-        "resolved": "3.0.0-alpha.2",
-        "contentHash": "UpWGkG9NPzLjzhnSkOLi+fX8Q1Uhcdom934UldtxVuBbla6xTXZrrH2DiJ6NgjDQ4oAHA4rnUUUFfBoHJQd5iA==",
+        "requested": "[3.0.0-alpha.4, 3.0.0-alpha.4]",
+        "resolved": "3.0.0-alpha.4",
+        "contentHash": "B70Tc1VI6api49GCzkJ47MgzDAh/OyBk1tdl6lc3+uYjt1Y4fXLXoTKwhzFRAbnRRD9/PmGxEOEhEQkHUDevgA==",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.45]"
+          "SkyCD.SDK": "[3.0.0-alpha.45, 4.0.0)"
         }
       },
       "xunit": {
