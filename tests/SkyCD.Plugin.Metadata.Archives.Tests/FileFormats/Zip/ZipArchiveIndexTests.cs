@@ -27,9 +27,9 @@ public sealed class ZipArchiveIndexTests
         var target = MetadataTarget.Text("sample.zip");
         var properties = new Dictionary<string, object>();
 
-        Assert.True(gatherer.IsSupported(target, input, properties));
+        Assert.True(gatherer.IsSupported(input));
         var result = await gatherer.GatherAsync(target, properties, input, CancellationToken.None);
-        Assert.True(result.Succeeded);
+        Assert.False(result.Skipped);
         await using var set = Assert.IsType<IndexWorkItemSet>(queue.Items);
         var member = Assert.Single(set.Items);
         await using var content = await member.OpenSource(CancellationToken.None);
