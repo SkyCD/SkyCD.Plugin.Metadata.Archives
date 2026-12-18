@@ -79,6 +79,12 @@ file entry.
    folder**).
 3. In **Options → Plugins**, rescan the plugin folder if SkyCD does not pick the plugin up.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [RecursiveAI.OneArchive](third-party-licenses/RecursiveAI.OneArchive) (MIT OR Apache-2.0)
+
 ## Contributing
 
 - Report bugs and request features through
