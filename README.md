@@ -49,7 +49,7 @@ file entry.
 - ZOO archives: members compressed with the LZH method are not extracted. Only stored and LZD
   members are.
 - Damaged archives are skipped without failing the scan, and entries with unsafe paths (absolute
-  paths or `..`) are ignored.
+  paths or double-dot segments) are ignored.
 - There is no way to write back into an archive or extract it to a folder of your choice. The
   plugin is read-only.
 
