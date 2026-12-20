@@ -24,11 +24,10 @@ public sealed class ZipArchiveIndexTests
         var gatherer = new ArchivesIndexPlugin(TestTemporaryFiles.Instance);
         var queue = new IndexQueue();
         using var input = new MetadataGatheringInput { IndexSource = RequestFor(zip, "sample.zip"), IndexQueue = queue };
-        var target = MetadataTarget.Text("sample.zip");
         var properties = new Dictionary<string, object>();
 
         Assert.True(gatherer.IsSupported(input));
-        var result = await gatherer.GatherAsync(target, properties, input, CancellationToken.None);
+        var result = await gatherer.GatherAsync(input, properties, CancellationToken.None);
         Assert.False(result.Skipped);
         await using var set = Assert.IsType<IndexWorkItemSet>(queue.Items);
         var member = Assert.Single(set.Items);

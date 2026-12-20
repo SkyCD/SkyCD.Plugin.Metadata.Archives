@@ -40,12 +40,8 @@ public sealed class ArchivesIndexPlugin : IMetadataGatherer
 
     public bool IsSupported(MetadataGatheringInput input) => input.IndexSource is not null && input.IndexQueue is not null;
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
         if (input.IndexSource is not { } source || input.IndexQueue is not { } queue)
             return MetadataGatheringResult.Skip(SourceId);
