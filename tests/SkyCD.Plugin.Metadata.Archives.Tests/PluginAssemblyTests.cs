@@ -1,6 +1,6 @@
 using System.Reflection;
 using SkyCD.SDK.Capabilities;
-using SkyCD.SDK.Capabilities.Logging;
+using Microsoft.Extensions.Logging;
 using SkyCD.SDK.Services;
 using Xunit;
 

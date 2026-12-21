@@ -23,7 +23,7 @@ using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Import;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zstd.Import;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
-using SkyCD.SDK.Capabilities.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace SkyCD.Plugin.Metadata.Archives;
 
@@ -174,14 +174,14 @@ public sealed class ArchivesIndexPlugin : IMetadataGatherer
 
     private void LogSkippedEntries(string format, IEnumerable<string> codes)
     {
-        if (logger?.IsEnabled(PluginLogLevel.Debug) != true)
+        if (logger?.IsEnabled(LogLevel.Debug) != true)
         {
             return;
         }
 
         foreach (var group in codes.GroupBy(code => code, StringComparer.Ordinal))
         {
-            logger.Log(PluginLogLevel.Debug, $"{format} indexing skipped {group.Count()} items ({group.Key}).");
+            logger.LogDebug("{Format} indexing skipped {Count} items ({Reason}).", format, group.Count(), group.Key);
         }
     }
 
