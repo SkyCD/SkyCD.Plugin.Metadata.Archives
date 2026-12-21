@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Indexing;
+using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Tests;

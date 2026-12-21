@@ -6,7 +6,7 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.2.1]" />
+        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.4.0]" />
         <PackageReference Include="coverlet.collector" Version="10.1.0"/>
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0"/>
         <PackageReference Include="xunit" Version="2.9.3"/>
@@ -21,7 +21,7 @@
         </None>
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.4]" />
+        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.10]" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Metadata.Archives/SkyCD.Plugin.Metadata.Archives.csproj" />
     </ItemGroup>
 </Project>

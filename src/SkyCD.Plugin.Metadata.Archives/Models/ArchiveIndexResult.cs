@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using SkyCD.SDK.Capabilities.Indexing;
+using SkyCD.SDK.Scanning.Indexing;
 
 namespace SkyCD.Plugin.Metadata.Archives.Models;
 
