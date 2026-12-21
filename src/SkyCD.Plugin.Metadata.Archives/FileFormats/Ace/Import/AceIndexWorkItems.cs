@@ -1,5 +1,5 @@
 using FsPath = SkyCD.IO.FileSystem.Path;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -12,7 +12,7 @@ using SharpCompress.Readers;
 using SharpCompress.Readers.Ace;
 using AceCompressionType = SharpCompress.Common.CompressionType;
 using SkyCD.Plugin.Metadata.Archives.Import;
-using SkyCD.SDK.Capabilities.Indexing;
+using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Ace.Parsing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
@@ -37,7 +37,7 @@ internal static class AceIndexWorkItems
     public static async Task<ArchiveIndexResult> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
@@ -91,7 +91,7 @@ internal static class AceIndexWorkItems
 
     private static async Task<ArchiveIndexResult> ExtractAsync(
         Stream archive,
-        IPluginTemporaryDirectoryLease workspace,
+        ITemporaryDirectoryLease workspace,
         ArchiveIndexLimits limits,
         IProgress<int>? progress,
         CancellationToken cancellationToken)

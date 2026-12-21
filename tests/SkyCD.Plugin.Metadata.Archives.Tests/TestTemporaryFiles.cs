@@ -2,22 +2,22 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 
-internal sealed class TestTemporaryFiles(string prefix = "skycd-test-") : IPluginTemporaryFileService
+internal sealed class TestTemporaryFiles(string prefix = "skycd-test-") : ITemporaryFileService
 {
     internal static TestTemporaryFiles Instance { get; } = new();
 
-    public IPluginTemporaryDirectoryLease CreateDirectory(string? parentDirectory = null) =>
+    public ITemporaryDirectoryLease CreateDirectory(string? parentDirectory = null) =>
         new DirectoryLease(parentDirectory is null
             ? Directory.CreateTempSubdirectory(prefix)
             : Directory.CreateDirectory(Path.Combine(parentDirectory, prefix + Guid.NewGuid().ToString("N"))));
 
     internal string? LastCopiedFilePath { get; private set; }
 
-    public IPluginTemporaryFileLease Create(string fileName) => new FileLease(CreateDirectory(), fileName);
+    public ITemporaryFileLease Create(string fileName) => new FileLease(CreateDirectory(), fileName);
 
-    public async Task<IPluginTemporaryFileLease> CopyFromAsync(
+    public async Task<ITemporaryFileLease> CopyFromAsync(
         Stream source, string fileName, CancellationToken cancellationToken = default)
     {
         var lease = Create(fileName);
@@ -35,14 +35,14 @@ internal sealed class TestTemporaryFiles(string prefix = "skycd-test-") : IPlugi
         }
     }
 
-    private sealed class FileLease(IPluginTemporaryDirectoryLease directory, string fileName) : IPluginTemporaryFileLease
+    private sealed class FileLease(ITemporaryDirectoryLease directory, string fileName) : ITemporaryFileLease
     {
         public string Path { get; } = directory.GetFilePath(fileName);
 
         public void Dispose() => directory.Dispose();
     }
 
-    private sealed class DirectoryLease(DirectoryInfo directory) : IPluginTemporaryDirectoryLease
+    private sealed class DirectoryLease(DirectoryInfo directory) : ITemporaryDirectoryLease
     {
         public string Path => directory.FullName;
 

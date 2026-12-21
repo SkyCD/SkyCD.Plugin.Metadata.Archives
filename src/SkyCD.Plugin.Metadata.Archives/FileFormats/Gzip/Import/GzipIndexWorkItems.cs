@@ -1,13 +1,13 @@
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 using System.Collections.Generic;
 using System.IO.Compression;
 using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using SkyCD.SDK.Capabilities.Indexing;
+using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Gzip.Parsing;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
@@ -24,7 +24,7 @@ internal static class GzipIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();

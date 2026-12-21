@@ -1,5 +1,5 @@
 using FsPath = SkyCD.IO.FileSystem.Path;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -12,7 +12,7 @@ using RecursiveAI.OneArchive;
 using RecursiveAI.OneArchive.Cab;
 using RecursiveAI.OneCompress;
 using SkyCD.Plugin.Metadata.Archives.Import;
-using SkyCD.SDK.Capabilities.Indexing;
+using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 
@@ -35,7 +35,7 @@ internal static class CabIndexWorkItems
     public static async Task<CabIndexResult> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();

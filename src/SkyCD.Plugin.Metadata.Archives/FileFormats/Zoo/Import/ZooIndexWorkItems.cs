@@ -1,12 +1,12 @@
 using FsPath = SkyCD.IO.FileSystem.Path;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileSystem.Temporary;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
 using SkyCD.Plugin.Metadata.Archives.Import;
-using SkyCD.SDK.Capabilities.Indexing;
+using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Exceptions;
@@ -26,7 +26,7 @@ internal static class ZooIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        IPluginTemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();

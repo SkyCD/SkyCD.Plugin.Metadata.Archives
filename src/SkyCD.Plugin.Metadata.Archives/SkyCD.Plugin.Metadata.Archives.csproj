@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
-        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.2.1]" PrivateAssets="all" />
+        <PackageReference Include="SkyCD.IO.FileSystem" Version="[1.4.0]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
         <PackageReference Include="Hst.Compression" Version="1.0.104"/>
@@ -23,7 +23,7 @@
         <InternalsVisibleTo Include="SkyCD.Plugin.Metadata.Archives.Tests"/>
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.6</Version>
+        <Version>0.1.7</Version>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.Archives</PackageProjectUrl>

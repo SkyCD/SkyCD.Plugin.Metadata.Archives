@@ -1,12 +1,12 @@
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
+using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Indexing;
+using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Ace.Import;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Arc.Import;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Arj.Import;
@@ -33,7 +33,7 @@ namespace SkyCD.Plugin.Metadata.Archives;
 /// one format reader per extension; readers extract into a temporary directory with bounded resource usage
 /// and the returned set removes those files when disposed.
 /// </summary>
-public sealed class ArchivesIndexPlugin : IMetadataGatherer
+public sealed class ArchivesIndexPlugin : IMetadataGathererCapability
 {
     public string SourceId => "SkyCD.Plugin.Metadata.Archives";
     public string DisplayName => "Archives Index";
@@ -52,17 +52,17 @@ public sealed class ArchivesIndexPlugin : IMetadataGatherer
     }
 
     private readonly ArchiveIndexLimits limits;
-    private readonly IPluginTemporaryFileService temporaryFiles;
+    private readonly ITemporaryFileService temporaryFiles;
 
     private readonly ILogger? logger;
 
-    public ArchivesIndexPlugin(IPluginTemporaryFileService temporaryFiles, ILogger? logger = null)
+    public ArchivesIndexPlugin(ITemporaryFileService temporaryFiles, ILogger? logger = null)
         : this(temporaryFiles, ArchiveIndexLimits.Default)
     {
         this.logger = logger;
     }
 
-    internal ArchivesIndexPlugin(IPluginTemporaryFileService temporaryFiles, ArchiveIndexLimits limits)
+    internal ArchivesIndexPlugin(ITemporaryFileService temporaryFiles, ArchiveIndexLimits limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(temporaryFiles);
