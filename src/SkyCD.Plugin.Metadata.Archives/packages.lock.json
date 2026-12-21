@@ -11,6 +11,16 @@
           "Hst.Core": "1.0.104"
         }
       },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Direct",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "MTMO2V1eT9Dm5VIpJGLNwIjAjoBErUlfuB+DEaZ0tb8J+Nf/Xlj8he5AztK9p1iOJPIyuBeOrVy2u/CSdsfzPw==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "System.Diagnostics.DiagnosticSource": "11.0.0"
+        }
+      },
       "RecursiveAI.OneArchive": {
         "type": "Direct",
         "requested": "[1.2.0, )",
@@ -67,10 +77,20 @@
         "resolved": "1.0.104",
         "contentHash": "r1QAOi2QaoP7Gfus2QW3W7+Zub4kguBMLiHY9EOgEG0HqK/Zb43aDHRUcz5WDRuB2vhHRANOvQW2wAF1tcQLdQ=="
       },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "a2c4Kp55miXT6G+DSb75pczXQJHgNMzPyZEyMxrrKxuQrgvctcDWJWD9fVe/uGbQdu4Z0c3B7AVKp1DXmD64nQ=="
+      },
       "RecursiveAI.OneCompress": {
         "type": "Transitive",
         "resolved": "1.2.0",
         "contentHash": "FjF0m6mI8qSvyytDkynJxWSZ6kNU6lE+sHqs6qa6N05gUCSzOkK1gCCvpRtpO9FGG8IJlo2JdH/9gRPBoQG9sg=="
+      },
+      "System.Diagnostics.DiagnosticSource": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A=="
       }
     }
   }

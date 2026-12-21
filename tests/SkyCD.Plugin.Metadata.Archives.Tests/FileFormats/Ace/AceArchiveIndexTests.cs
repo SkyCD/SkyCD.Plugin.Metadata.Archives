@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Indexing;
-using SkyCD.SDK.Capabilities.Logging;
+using Microsoft.Extensions.Logging;
 using SkyCD.Plugin.Metadata.Archives;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Ace.Tests;
 using Xunit;
@@ -132,11 +132,18 @@ public sealed class AceArchiveIndexTests
     {
         public List<string> Messages { get; } = [];
 
-        public PluginLogLevel MinimumLevel => PluginLogLevel.Debug;
+        public bool IsEnabled(LogLevel level) => level == LogLevel.Debug;
 
-        public bool IsEnabled(PluginLogLevel level) => level == PluginLogLevel.Debug;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
-        public void Log(PluginLogLevel level, string message) => Messages.Add(message);
+        public void Log<TState>(LogLevel level, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(level))
+            {
+                Messages.Add(formatter(state, exception));
+            }
+        }
     }
 
     [Fact]
