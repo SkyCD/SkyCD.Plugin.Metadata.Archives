@@ -1,5 +1,4 @@
 using FsPath = SkyCD.IO.FileSystem.Path;
-using SkyCD.SDK.FileSystem.Temporary;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -12,6 +11,9 @@ using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Parsing;
+
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Zoo.Import;
 
@@ -26,20 +28,21 @@ internal static class ZooIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = temporaryFiles.CreateDirectory();
+        var workspace = FsDirectory.CreateTempDirectory("skycd-zoo-index-");
 
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var sourceLease = source.CanSeek
+            using var sourceWorkspace = source.CanSeek ? null : FsDirectory.CreateTempDirectory("skycd-zoo-buffer-");
+            using var sourceLease = sourceWorkspace is null
                 ? null
-                : await temporaryFiles.CopyFromAsync(source, ".skycd-zoo-source", cancellationToken).ConfigureAwait(false);
-            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+                : await FsFile.CopyToTempFileAsync(source, sourceWorkspace.GetFilePath(".skycd-zoo-source"), cancellationToken).ConfigureAwait(false);
+            var bufferedSource = sourceLease?.Stream;
             var archiveStream = bufferedSource ?? source;
 
             var entries = ZooArchiveReader.ReadEntries(archiveStream, limits.MaxEntries, cancellationToken);

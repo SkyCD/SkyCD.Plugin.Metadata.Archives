@@ -20,7 +20,7 @@ public sealed class XzArchiveIndexTests
     {
         using var archive = XzTestArchiveBuilder.CreateValid();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "catalog.xz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "catalog.xz"));
 
         var item = Assert.Single(set.Items);
         Assert.Equal("catalog", item.Name);
@@ -46,7 +46,7 @@ public sealed class XzArchiveIndexTests
         using var archive = XzTestArchiveBuilder.CreateValid();
         await using var nonSeekable = new NonSeekableStream(archive);
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(nonSeekable, "catalog.xz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(nonSeekable, "catalog.xz"));
 
         try
         {
@@ -66,7 +66,7 @@ public sealed class XzArchiveIndexTests
     {
         using var broken = XzTestArchiveBuilder.CreateDamaged();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.xz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.xz"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -77,7 +77,7 @@ public sealed class XzArchiveIndexTests
     {
         using var truncated = XzTestArchiveBuilder.CreateTruncated();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(truncated, "broken.xz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(truncated, "broken.xz"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -88,7 +88,7 @@ public sealed class XzArchiveIndexTests
     {
         using var corrupted = XzTestArchiveBuilder.CreateCorruptedPayload();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(corrupted, "broken.xz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(corrupted, "broken.xz"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -99,7 +99,7 @@ public sealed class XzArchiveIndexTests
     {
         using var archive = XzTestArchiveBuilder.CreateUnsupportedFlags();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.xz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.xz"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -109,7 +109,7 @@ public sealed class XzArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped()
     {
         using var archive = XzTestArchiveBuilder.CreateValid();
-        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance, new ArchiveIndexLimits(MaxEntryBytes: 8));
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntryBytes: 8));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "catalog.xz"));
 
@@ -122,7 +122,7 @@ public sealed class XzArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -136,7 +136,7 @@ public sealed class XzArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "catalog.xz"), cancellation.Token));
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "catalog.xz"), cancellation.Token));
     }
 
 

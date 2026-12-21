@@ -20,7 +20,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var archive = ZstdTestArchiveBuilder.Create("ok");
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zst"));
 
         var item = Assert.Single(set.Items);
         Assert.Equal("sample", item.Name);
@@ -45,7 +45,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var archive = ZstdTestArchiveBuilder.CreateCommittedFixture();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "catalog.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "catalog.zst"));
 
         try
         {
@@ -66,7 +66,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var archive = ZstdTestArchiveBuilder.CreateConcatenated("part-one|", "part-two");
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "parts.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "parts.zst"));
 
         try
         {
@@ -88,7 +88,7 @@ public sealed class ZstdArchiveIndexTests
         using var archive = ZstdTestArchiveBuilder.Create("ok");
         await using var nonSeekable = new NonSeekableStream(archive);
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(nonSeekable, "sample.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(nonSeekable, "sample.zst"));
 
         try
         {
@@ -108,7 +108,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var broken = ZstdTestArchiveBuilder.CreateDamaged();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.zst"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -119,7 +119,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var archive = ZstdTestArchiveBuilder.CreateSkippable();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zst"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -130,7 +130,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var archive = ZstdTestArchiveBuilder.CreateUnsupportedFlags();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zst"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -141,7 +141,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var truncated = ZstdTestArchiveBuilder.CreateTruncated();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(truncated, "broken.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(truncated, "broken.zst"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -152,7 +152,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var corrupted = ZstdTestArchiveBuilder.CreateCorruptedPayload();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(corrupted, "broken.zst"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(corrupted, "broken.zst"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -162,7 +162,7 @@ public sealed class ZstdArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped()
     {
         using var archive = ZstdTestArchiveBuilder.Create(new string('x', 64));
-        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance, new ArchiveIndexLimits(MaxEntryBytes: 8));
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntryBytes: 8));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "large.zst"));
 
@@ -175,7 +175,7 @@ public sealed class ZstdArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -189,7 +189,7 @@ public sealed class ZstdArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.zst"), cancellation.Token));
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.zst"), cancellation.Token));
     }
 
 

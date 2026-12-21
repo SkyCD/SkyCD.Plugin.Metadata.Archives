@@ -15,7 +15,6 @@ namespace SkyCD.Plugin.Host.Tests;
 
 public sealed class CabArchiveIndexTests
 {
-    private static readonly TestTemporaryFiles TemporaryFiles = new("skycd-cab-index-");
 
     [Theory]
     [InlineData(0)]
@@ -28,7 +27,7 @@ public sealed class CabArchiveIndexTests
             new CabTestArchiveBuilder.Member("docs/deep/data.bin", [1, 2, 3, 4, 5])
         ]);
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "sample.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.cab"));
 
         var tempRoots = new HashSet<string>(StringComparer.Ordinal);
         try
@@ -65,7 +64,7 @@ public sealed class CabArchiveIndexTests
                 new("b.txt", second)
             }, new CabTestArchiveBuilder.Options { IncludeChecksum = true });
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "blocks.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "blocks.cab"));
         try
         {
             var b = set.Items.Single(item => item.Name == "b.txt");
@@ -92,7 +91,7 @@ public sealed class CabArchiveIndexTests
         };
         using var archive = CabTestArchiveBuilder.CreateSplit(members, new CabTestArchiveBuilder.Options { FolderCount = 3 });
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "folders.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "folders.cab"));
         try
         {
             Assert.Equal(["one.txt", "three.txt", "two.txt"], set.Items.Select(item => item.Name).Order());
@@ -123,7 +122,7 @@ public sealed class CabArchiveIndexTests
                 new("folder/nested.txt", "nested"u8.ToArray())
             }, new CabTestArchiveBuilder.Options());
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "sample.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.cab"));
 
         Assert.Equal(["folder/nested.txt", "safe.txt"], set.Items.Select(item => item.Name).Order());
         string tempRoot;
@@ -150,7 +149,7 @@ public sealed class CabArchiveIndexTests
                 new("dup.txt", "second"u8.ToArray())
             }, new CabTestArchiveBuilder.Options());
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "dup.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "dup.cab"));
         try
         {
             var item = Assert.Single(set.Items);
@@ -170,7 +169,7 @@ public sealed class CabArchiveIndexTests
         using var archive = CabTestArchiveBuilder.CreateStoredWithPrefixedNames(
             new List<CabTestArchiveBuilder.Member> { new("legacy.txt", "old"u8.ToArray()) });
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "legacy.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "legacy.cab"));
         try
         {
             var item = Assert.Single(set.Items);
@@ -191,7 +190,7 @@ public sealed class CabArchiveIndexTests
         using var archive = CabTestArchiveBuilder.CreateStoredWithUtf8Names(
             new List<CabTestArchiveBuilder.Member> { new("donn\u00e9es.txt", "unicode"u8.ToArray()) });
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "utf8.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "utf8.cab"));
         try
         {
             var item = Assert.Single(set.Items);
@@ -214,7 +213,7 @@ public sealed class CabArchiveIndexTests
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Cab", fixture);
         using var stream = File.OpenRead(path);
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(stream, fixture));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, fixture));
         try
         {
             var names = set.Items.Select(item => item.Name).Order().ToArray();
@@ -260,7 +259,7 @@ public sealed class CabArchiveIndexTests
     {
         using var broken = CabTestArchiveBuilder.CreateDamaged();
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(broken, "broken.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.cab"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -271,7 +270,7 @@ public sealed class CabArchiveIndexTests
     {
         using var truncated = CabTestArchiveBuilder.CreateTruncated(("kept.txt", new string('k', 512)));
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(truncated, "truncated.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(truncated, "truncated.cab"));
 
         try
         {
@@ -296,7 +295,7 @@ public sealed class CabArchiveIndexTests
             new CabTestArchiveBuilder.Member("other.bin", new byte[16])
         };
         using var archive = CabTestArchiveBuilder.Create(2, members);
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
+        var plugin = new ArchivesIndexPlugin();
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "quantum.cab"));
         try
@@ -319,7 +318,7 @@ public sealed class CabArchiveIndexTests
             new List<CabTestArchiveBuilder.Member> { new("part.txt", "data"u8.ToArray()) },
             new CabTestArchiveBuilder.Options { PrevCabinet = prev, NextCabinet = next });
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "multi.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "multi.cab"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -329,7 +328,7 @@ public sealed class CabArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped_WhileSafeEntryIsReturned()
     {
         using var archive = CabTestArchiveBuilder.CreateStored(("small.txt", "ok"), ("large.txt", new string('x', 64)));
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.cab"));
@@ -349,7 +348,7 @@ public sealed class CabArchiveIndexTests
     public async Task GetWorkItemsAsync_TotalBudgetLimit_StopsAddingEntries()
     {
         using var archive = CabTestArchiveBuilder.CreateStored(("a.txt", "aaaa"), ("b.txt", "bbbb"), ("c.txt", "cccc"));
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 1024,
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 1024,
             MaxTotalBytes: 9));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.cab"));
@@ -368,7 +367,7 @@ public sealed class CabArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryCountLimit_StopsAtTheBound()
     {
         using var archive = CabTestArchiveBuilder.CreateStored(("a.txt", "a"), ("b.txt", "b"), ("c.txt", "c"));
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 2));
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 2));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.cab"));
 
@@ -387,7 +386,7 @@ public sealed class CabArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(stream, "notes.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.cab"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -398,7 +397,7 @@ public sealed class CabArchiveIndexTests
     {
         using var archive = CabTestArchiveBuilder.CreateStored(("a.txt", "a"));
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -410,7 +409,7 @@ public sealed class CabArchiveIndexTests
         using var archive = CabTestArchiveBuilder.CreateStored(("buffered.txt", "streamed"));
         using var nonSeekable = new NonSeekableStream(archive.ToArray());
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(nonSeekable, "stream.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(nonSeekable, "stream.cab"));
         try
         {
             var item = Assert.Single(set.Items);
@@ -434,7 +433,7 @@ public sealed class CabArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "sample.cab"), cancellation.Token));
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.cab"), cancellation.Token));
 
         var after = Directory.GetDirectories(Path.GetTempPath(), "skycd-cab-index-*");
         Assert.Equal(before.Length, after.Length);
@@ -444,7 +443,7 @@ public sealed class CabArchiveIndexTests
     public async Task GetWorkItemsAsync_Dispose_RemovesTheTemporaryDirectory_EvenWhenFilesAreReadOnly()
     {
         using var archive = CabTestArchiveBuilder.CreateStored(("readonly.txt", "content"));
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "ro.cab"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "ro.cab"));
         var item = Assert.Single(set.Items);
         string path;
         await using (var stream = await item.OpenSource(CancellationToken.None))
@@ -465,7 +464,7 @@ public sealed class CabArchiveIndexTests
         using var archive = CabTestArchiveBuilder.CreateStored(("a.txt", "a"), ("b.txt", "b"));
         var progress = new RecordingProgress();
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(new IndexWorkItemRequest
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(new IndexWorkItemRequest
         {
             FileName = "progress.cab",
             SizeBytes = archive.Length,

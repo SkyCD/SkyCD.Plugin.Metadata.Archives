@@ -16,7 +16,6 @@ namespace SkyCD.Plugin.Host.Tests;
 
 public sealed class ArcArchiveIndexTests
 {
-    private static readonly TestTemporaryFiles TemporaryFiles = new("skycd-arc-index-");
 
     private const string TextFixtureHash = "4D581D93D369F6E1C9B295FF38D82DABD577F927DFAF0C35818C015C85E322D9";
 
@@ -32,7 +31,7 @@ public sealed class ArcArchiveIndexTests
             .AddStored("sub/nest.txt", "nested")
             .Build();
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
 
         Assert.Equal(["safe.txt", "sub/nest.txt"], set.Items.Select(item => item.Name).Order(StringComparer.Ordinal));
         var safe = set.Items.Single(item => item.Name == "safe.txt");
@@ -63,7 +62,7 @@ public sealed class ArcArchiveIndexTests
             .AddStored("dup.txt", "second")
             .Build();
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
 
         var item = Assert.Single(set.Items);
         string tempRoot;
@@ -84,7 +83,7 @@ public sealed class ArcArchiveIndexTests
         using var archive = ArcTestArchiveBuilder.Create()
             .AddPacked("packed.txt", content)
             .Build();
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
+        var plugin = new ArchivesIndexPlugin();
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
 
@@ -108,7 +107,7 @@ public sealed class ArcArchiveIndexTests
             .AddWithMethod(9, "squashed.txt", "raw")
             .AddStored("stored.txt", "ok")
             .Build();
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
+        var plugin = new ArchivesIndexPlugin();
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
 
@@ -134,19 +133,19 @@ public sealed class ArcArchiveIndexTests
             .AddStored("b.txt", "bb")
             .Build();
 
-        var entryLimited = await new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var entryLimited = await new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024)).GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
         var entryLimitedRoot = TempRootOf(entryLimited);
         Assert.Equal(["small.txt", "b.txt"], entryLimited.Items.Select(item => item.Name));
         await DisposeAndAssertCleanupAsync(entryLimited, entryLimitedRoot, null);
 
-        var totalLimited = await new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 1024,
+        var totalLimited = await new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 1024,
             MaxTotalBytes: 10)).GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
         var totalLimitedRoot = TempRootOf(totalLimited);
         Assert.Equal(["small.txt", "b.txt"], totalLimited.Items.Select(item => item.Name));
         await DisposeAndAssertCleanupAsync(totalLimited, totalLimitedRoot, null);
 
-        var countLimited = await new ArchivesIndexPlugin(TemporaryFiles, new ArchiveIndexLimits(MaxEntries: 1, MaxEntryBytes: 1024,
+        var countLimited = await new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 1, MaxEntryBytes: 1024,
             MaxTotalBytes: 1024)).GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
         Assert.Empty(countLimited.Items);
         await countLimited.DisposeAsync();
@@ -163,7 +162,7 @@ public sealed class ArcArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "sample.arc"), cancellation.Token));
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.arc"), cancellation.Token));
 
         Assert.DoesNotContain(FindTempDirectories("skycd-arc-index-"), ContainsEntryNamed("a.txt"));
     }
@@ -182,7 +181,7 @@ public sealed class ArcArchiveIndexTests
         var before = FindTempDirectories("skycd-arc-index-").Count;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(new IndexWorkItemRequest
+            new ArchivesIndexPlugin().GetWorkItemsAsync(new IndexWorkItemRequest
             {
                 FileName = "sample.arc",
                 SizeBytes = archive.Length,
@@ -200,8 +199,8 @@ public sealed class ArcArchiveIndexTests
     {
         using var archive = ArcTestArchiveBuilder.Create().AddStored("f.txt", "data").Build();
 
-        var temporaryFiles = new TestTemporaryFiles();
-        var set = await new ArchivesIndexPlugin(temporaryFiles).GetWorkItemsAsync(
+        var before = FindTempDirectories("skycd-arc-buffer-").Count;
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(
             new IndexWorkItemRequest
             {
                 FileName = "sample.arc",
@@ -211,8 +210,7 @@ public sealed class ArcArchiveIndexTests
 
         var item = Assert.Single(set.Items);
         Assert.Equal("f.txt", item.Name);
-        var bufferedPath = Assert.IsType<string>(temporaryFiles.LastCopiedFilePath);
-        Assert.False(Directory.Exists(Path.GetDirectoryName(bufferedPath)));
+        Assert.Equal(before, FindTempDirectories("skycd-arc-buffer-").Count);
         await DisposeAndAssertCleanupAsync(set, TempRootOf(set), null);
     }
 
@@ -223,7 +221,7 @@ public sealed class ArcArchiveIndexTests
             .AddStored("tail.txt", "tail")
             .Build(withEndMarker: false);
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
 
         Assert.Equal("tail.txt", Assert.Single(set.Items).Name);
         await set.DisposeAsync();
@@ -235,7 +233,7 @@ public sealed class ArcArchiveIndexTests
         using var archive = ArcTestArchiveBuilder.Create()
             .AddTruncatedStored("cut.txt", "0123456789")
             .Build();
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
+        var plugin = new ArchivesIndexPlugin();
         var before = FindTempDirectories("skycd-arc-index-").Count;
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.arc"));
@@ -250,7 +248,7 @@ public sealed class ArcArchiveIndexTests
     public async Task GetWorkItemsAsync_NotArcSource_ReportsDamagedAndLeavesNoTempDirectory()
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
+        var plugin = new ArchivesIndexPlugin();
         var before = FindTempDirectories("skycd-arc-index-").Count;
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(stream, "notes.arc"));
@@ -266,7 +264,7 @@ public sealed class ArcArchiveIndexTests
     {
         using var archive = ArcTestArchiveBuilder.Create().AddStored("a.txt", "a").Build();
 
-        var set = await new ArchivesIndexPlugin(TemporaryFiles).GetWorkItemsAsync(RequestFor(archive, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -279,7 +277,7 @@ public sealed class ArcArchiveIndexTests
     public async Task GetWorkItemsAsync_RealArchive_ExtractsTextEntry(string fixtureName)
     {
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Arc", fixtureName));
-        var plugin = new ArchivesIndexPlugin(TemporaryFiles);
+        var plugin = new ArchivesIndexPlugin();
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(new MemoryStream(bytes), fixtureName));
 

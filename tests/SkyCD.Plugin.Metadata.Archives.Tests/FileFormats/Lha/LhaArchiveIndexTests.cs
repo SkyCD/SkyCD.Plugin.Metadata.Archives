@@ -26,7 +26,7 @@ public sealed class LhaArchiveIndexTests
             ("..", "evil"),
             ("folder/nested.txt", "nested"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.lha"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.lha"));
 
         var safe = set.Items.Single(item => item.Name == "safe.txt");
         Assert.Equal(2, safe.SizeBytes);
@@ -58,7 +58,7 @@ public sealed class LhaArchiveIndexTests
         var content = new string('x', 8192);
         using var archive = LhaTestArchiveBuilder.CreateCompressed(("packed.txt", content));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.lha"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.lha"));
 
         try
         {
@@ -81,7 +81,7 @@ public sealed class LhaArchiveIndexTests
     {
         using var broken = LhaTestArchiveBuilder.CreateDamaged();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.lha"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.lha"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -92,7 +92,7 @@ public sealed class LhaArchiveIndexTests
     {
         using var archive = LhaTestArchiveBuilder.CreateUnsupportedMethod(("stored.bin", "abc"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.lha"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.lha"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -102,7 +102,7 @@ public sealed class LhaArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped_WhileSafeEntryIsReturned()
     {
         using var archive = LhaTestArchiveBuilder.CreateStored(("small.txt", "ok"), ("large.txt", new string('x', 64)));
-        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.lha"));
@@ -123,7 +123,7 @@ public sealed class LhaArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -137,7 +137,7 @@ public sealed class LhaArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.lha"), cancellation.Token));
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.lha"), cancellation.Token));
     }
 
 

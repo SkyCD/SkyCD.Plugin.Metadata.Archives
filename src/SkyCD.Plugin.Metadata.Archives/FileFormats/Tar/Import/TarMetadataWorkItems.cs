@@ -2,7 +2,6 @@ using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.IO.FileSystem.Enums;
-using SkyCD.SDK.FileSystem.Temporary;
 using System.Collections.Generic;
 using System.Formats.Tar;
 using System.IO.Compression;
@@ -17,6 +16,9 @@ using SharpCompress.Compressors.ZStandard;
 using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Models;
+
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Tar.Import;
 
@@ -33,20 +35,21 @@ internal static class TarMetadataWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = temporaryFiles.CreateDirectory();
+        var workspace = FsDirectory.CreateTempDirectory("skycd-tar-index-");
 
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var sourceLease = source.CanSeek
+            using var sourceWorkspace = source.CanSeek ? null : FsDirectory.CreateTempDirectory("skycd-tar-buffer-");
+            using var sourceLease = sourceWorkspace is null
                 ? null
-                : await temporaryFiles.CopyFromAsync(source, ".skycd-tar-source", cancellationToken).ConfigureAwait(false);
-            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+                : await FsFile.CopyToTempFileAsync(source, sourceWorkspace.GetFilePath(".skycd-tar-source"), cancellationToken).ConfigureAwait(false);
+            var bufferedSource = sourceLease?.Stream;
             using var tarStream = PrepareStream(bufferedSource ?? source,
                 GetCompression(request.FileName) ?? GetCompression(request.SourcePath));
             await using var reader = new TarReader(tarStream, leaveOpen: true);

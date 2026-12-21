@@ -1,7 +1,6 @@
 using System.Reflection;
 using SkyCD.SDK.Plugins;
 using Microsoft.Extensions.Logging;
-using SkyCD.SDK.FileSystem.Temporary;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.Archives.Tests;
@@ -15,6 +14,6 @@ public sealed class PluginAssemblyTests
 
         Assert.Contains(assembly.GetExportedTypes(), type =>
             !type.IsAbstract && type.IsAssignableTo(typeof(IPluginCapability)) &&
-            type.GetConstructor([typeof(ITemporaryFileService), typeof(ILogger)]) is not null);
+            type.GetConstructor([typeof(ILogger)]) is not null);
     }
 }
