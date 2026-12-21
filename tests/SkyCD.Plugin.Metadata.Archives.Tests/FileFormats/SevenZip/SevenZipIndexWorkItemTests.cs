@@ -24,7 +24,7 @@ public sealed class SevenZipIndexWorkItemTests
         await using var source = File.OpenRead(SampleArchivePath);
         var request = RequestFor(source, "sample.7z");
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(request);
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(request);
 
         try
         {
@@ -53,8 +53,7 @@ public sealed class SevenZipIndexWorkItemTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped()
     {
         await using var source = File.OpenRead(SampleArchivePath);
-        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance,
-            new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 1, MaxTotalBytes: 1024));
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 1, MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(source, "sample.7z"));
 
@@ -73,7 +72,7 @@ public sealed class SevenZipIndexWorkItemTests
     {
         using var broken = new MemoryStream(Encoding.UTF8.GetBytes("not a 7z archive"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.7z"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.7z"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -84,7 +83,7 @@ public sealed class SevenZipIndexWorkItemTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -98,7 +97,7 @@ public sealed class SevenZipIndexWorkItemTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(source, "sample.7z"),
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(source, "sample.7z"),
                 cancellation.Token));
     }
 

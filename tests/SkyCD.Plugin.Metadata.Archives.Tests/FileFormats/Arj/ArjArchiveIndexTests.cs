@@ -25,7 +25,7 @@ public sealed class ArjArchiveIndexTests
             ("folder/../../escape2.txt", "evil"),
             ("folder/nested.txt", "nested"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.arj"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.arj"));
 
         Assert.Equal(["folder/nested.txt", "safe.txt"], set.Items.Select(item => item.Name).Order());
         var safe = set.Items.Single(item => item.Name == "safe.txt");
@@ -53,7 +53,7 @@ public sealed class ArjArchiveIndexTests
     {
         using var broken = ArjTestArchiveBuilder.CreateDamaged();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.arj"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.arj"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -64,7 +64,7 @@ public sealed class ArjArchiveIndexTests
     {
         using var archive = ArjTestArchiveBuilder.CreateEncrypted(("secret.txt", "hidden"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "locked.arj"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "locked.arj"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -74,7 +74,7 @@ public sealed class ArjArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped_WhileSafeEntryIsReturned()
     {
         using var archive = ArjTestArchiveBuilder.CreateStored(("small.txt", "ok"), ("large.txt", new string('x', 64)));
-        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance, new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntries: 100, MaxEntryBytes: 8,
             MaxTotalBytes: 1024));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.arj"));
@@ -95,7 +95,7 @@ public sealed class ArjArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -109,7 +109,7 @@ public sealed class ArjArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.arj"), cancellation.Token));
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.arj"), cancellation.Token));
     }
 
 

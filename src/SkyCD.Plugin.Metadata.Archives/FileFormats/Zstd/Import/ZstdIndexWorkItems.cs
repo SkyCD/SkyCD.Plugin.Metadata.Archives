@@ -1,6 +1,5 @@
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
-using SkyCD.SDK.FileSystem.Temporary;
 using SharpCompress.Compressors.ZStandard;
 using System.IO;
 using System.Threading.Tasks;
@@ -9,6 +8,9 @@ using System;
 using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Zstd.Parsing;
+
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Zstd.Import;
 
@@ -23,20 +25,21 @@ internal static class ZstdIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = temporaryFiles.CreateDirectory();
+        var workspace = FsDirectory.CreateTempDirectory("skycd-zstd-index-");
 
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var sourceLease = source.CanSeek
+            using var sourceWorkspace = source.CanSeek ? null : FsDirectory.CreateTempDirectory("skycd-zstd-buffer-");
+            using var sourceLease = sourceWorkspace is null
                 ? null
-                : await temporaryFiles.CopyFromAsync(source, ".skycd-zstd-source", cancellationToken).ConfigureAwait(false);
-            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+                : await FsFile.CopyToTempFileAsync(source, sourceWorkspace.GetFilePath(".skycd-zstd-source"), cancellationToken).ConfigureAwait(false);
+            var bufferedSource = sourceLease?.Stream;
             var archiveStream = bufferedSource ?? source;
 
             if (ZstdFrameHeader.Read(archiveStream) != ZstdHeaderStatus.Valid)

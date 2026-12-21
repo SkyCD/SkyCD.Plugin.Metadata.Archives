@@ -2,7 +2,6 @@ using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.IO.FileSystem.Enums;
-using SkyCD.SDK.FileSystem.Temporary;
 using SharpCompress.Common;
 using SharpCompress.Readers.Rar;
 using SharpCompress.Readers;
@@ -17,6 +16,9 @@ using SkyCD.Plugin.Metadata.Archives.Models;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Exceptions;
 using SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Parsing;
 
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
+
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Rar.Import;
 
 /// <summary>
@@ -30,20 +32,21 @@ internal static class RarIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = temporaryFiles.CreateDirectory();
+        var workspace = FsDirectory.CreateTempDirectory("skycd-rar-index-");
 
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var sourceLease = source.CanSeek
+            using var sourceWorkspace = source.CanSeek ? null : FsDirectory.CreateTempDirectory("skycd-rar-buffer-");
+            using var sourceLease = sourceWorkspace is null
                 ? null
-                : await temporaryFiles.CopyFromAsync(source, ".skycd-rar-source", cancellationToken).ConfigureAwait(false);
-            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+                : await FsFile.CopyToTempFileAsync(source, sourceWorkspace.GetFilePath(".skycd-rar-source"), cancellationToken).ConfigureAwait(false);
+            var bufferedSource = sourceLease?.Stream;
             var archiveStream = bufferedSource ?? source;
 
             if (!RarArchiveSignature.Matches(archiveStream))

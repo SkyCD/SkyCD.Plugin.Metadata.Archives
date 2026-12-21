@@ -20,7 +20,7 @@ public sealed class Bzip2ArchiveIndexTests
     {
         using var archive = Bzip2TestArchiveBuilder.Create("ok");
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.bz2"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.bz2"));
 
         var item = Assert.Single(set.Items);
         Assert.Equal("sample", item.Name);
@@ -45,7 +45,7 @@ public sealed class Bzip2ArchiveIndexTests
     {
         using var archive = Bzip2TestArchiveBuilder.CreateCommittedFixture();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "catalog.bz2"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "catalog.bz2"));
 
         try
         {
@@ -67,7 +67,7 @@ public sealed class Bzip2ArchiveIndexTests
         using var archive = Bzip2TestArchiveBuilder.Create("ok");
         await using var nonSeekable = new NonSeekableStream(archive);
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(nonSeekable, "sample.bz2"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(nonSeekable, "sample.bz2"));
 
         try
         {
@@ -87,7 +87,7 @@ public sealed class Bzip2ArchiveIndexTests
     {
         using var broken = Bzip2TestArchiveBuilder.CreateDamaged();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.bz2"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.bz2"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -98,7 +98,7 @@ public sealed class Bzip2ArchiveIndexTests
     {
         using var archive = Bzip2TestArchiveBuilder.CreateInvalidLevel();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.bz2"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.bz2"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -109,7 +109,7 @@ public sealed class Bzip2ArchiveIndexTests
     {
         using var truncated = Bzip2TestArchiveBuilder.CreateTruncated();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(truncated, "broken.bz2"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(truncated, "broken.bz2"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -120,7 +120,7 @@ public sealed class Bzip2ArchiveIndexTests
     {
         using var corrupted = Bzip2TestArchiveBuilder.CreateCorruptedPayload();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(corrupted, "broken.bz2"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(corrupted, "broken.bz2"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -130,7 +130,7 @@ public sealed class Bzip2ArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped()
     {
         using var archive = Bzip2TestArchiveBuilder.Create(new string('x', 64));
-        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance, new ArchiveIndexLimits(MaxEntryBytes: 8));
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntryBytes: 8));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "large.bz2"));
 
@@ -143,7 +143,7 @@ public sealed class Bzip2ArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -157,7 +157,7 @@ public sealed class Bzip2ArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.bz2"), cancellation.Token));
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.bz2"), cancellation.Token));
     }
 
 

@@ -1,7 +1,6 @@
 using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
-using SkyCD.SDK.FileSystem.Temporary;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,6 +12,10 @@ using SharpCompress.Readers.Arc;
 using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Models;
+
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
+using TemporaryDirectory = SkyCD.IO.FileSystem.TemporaryDirectory;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Arc.Import;
 
@@ -33,19 +36,20 @@ internal static class ArcIndexWorkItems
     public static async Task<ArchiveIndexResult> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = temporaryFiles.CreateDirectory();
+        var workspace = FsDirectory.CreateTempDirectory("skycd-arc-index-");
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var sourceLease = source.CanSeek
+            using var sourceWorkspace = source.CanSeek ? null : FsDirectory.CreateTempDirectory("skycd-arc-buffer-");
+            using var sourceLease = sourceWorkspace is null
                 ? null
-                : await temporaryFiles.CopyFromAsync(source, BufferedSourceName, cancellationToken).ConfigureAwait(false);
-            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+                : await FsFile.CopyToTempFileAsync(source, sourceWorkspace.GetFilePath(BufferedSourceName), cancellationToken).ConfigureAwait(false);
+            var bufferedSource = sourceLease?.Stream;
             var archive = bufferedSource ?? source;
 
             if (archive.Length == 0)
@@ -83,7 +87,7 @@ internal static class ArcIndexWorkItems
 
     private static async Task<ArchiveIndexResult> ExtractAsync(
         Stream archive,
-        ITemporaryDirectoryLease workspace,
+        TemporaryDirectory workspace,
         ArchiveIndexLimits limits,
         IProgress<int>? progress,
         CancellationToken cancellationToken)

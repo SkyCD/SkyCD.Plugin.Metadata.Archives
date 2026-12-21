@@ -1,7 +1,6 @@
 using FsPath = SkyCD.IO.FileSystem.Path;
 using FsStream = SkyCD.IO.FileSystem.Stream;
 using SkyCD.IO.FileSystem.Exceptions;
-using SkyCD.SDK.FileSystem.Temporary;
 using SharpCompress.Common;
 using SharpCompress.Readers.Arj;
 using SharpCompress.Readers;
@@ -13,6 +12,9 @@ using System;
 using SkyCD.Plugin.Metadata.Archives.Import;
 using SkyCD.SDK.Scanning.Indexing;
 using SkyCD.Plugin.Metadata.Archives.Models;
+
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
 
 namespace SkyCD.Plugin.Metadata.Archives.FileFormats.Arj.Import;
 
@@ -27,20 +29,21 @@ internal static class ArjIndexWorkItems
     public static async Task<IndexWorkItemSet> CreateAsync(
         IndexWorkItemRequest request,
         ArchiveIndexLimits limits,
-        ITemporaryFileService temporaryFiles, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         limits.Validate();
 
-        var workspace = temporaryFiles.CreateDirectory();
+        var workspace = FsDirectory.CreateTempDirectory("skycd-arj-index-");
 
         try
         {
             await using var source = await request.OpenSource(cancellationToken).ConfigureAwait(false);
-            using var sourceLease = source.CanSeek
+            using var sourceWorkspace = source.CanSeek ? null : FsDirectory.CreateTempDirectory("skycd-arj-buffer-");
+            using var sourceLease = sourceWorkspace is null
                 ? null
-                : await temporaryFiles.CopyFromAsync(source, ".skycd-arj-source", cancellationToken).ConfigureAwait(false);
-            await using var bufferedSource = sourceLease is null ? null : File.OpenRead(sourceLease.Path);
+                : await FsFile.CopyToTempFileAsync(source, sourceWorkspace.GetFilePath(".skycd-arj-source"), cancellationToken).ConfigureAwait(false);
+            var bufferedSource = sourceLease?.Stream;
             var archiveStream = bufferedSource ?? source;
 
             var items = await ExtractEntriesAsync(archiveStream, workspace.Path, limits, request.Progress, cancellationToken)

@@ -22,7 +22,7 @@ public sealed class GzipArchiveIndexTests
         using var archive = GzipTestArchiveBuilder.Create("ok", "folder/nested.txt",
             GzipTestArchiveBuilder.ModifiedUtc);
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
 
         var item = Assert.Single(set.Items);
         Assert.Equal("folder/nested.txt", item.Name);
@@ -49,7 +49,7 @@ public sealed class GzipArchiveIndexTests
         var content = new string('x', 8192);
         using var archive = GzipTestArchiveBuilder.Create(content, "packed.txt");
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
 
         try
         {
@@ -73,7 +73,7 @@ public sealed class GzipArchiveIndexTests
         using var archive = GzipTestArchiveBuilder.Create("ok", "readme.txt");
         await using var nonSeekable = new NonSeekableStream(archive);
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(nonSeekable, "sample.gz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(nonSeekable, "sample.gz"));
 
         try
         {
@@ -104,7 +104,7 @@ public sealed class GzipArchiveIndexTests
         {
             using var archive = GzipTestArchiveBuilder.Create("evil", headerName);
 
-            var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
+            var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
 
             try
             {
@@ -135,7 +135,7 @@ public sealed class GzipArchiveIndexTests
     {
         using var broken = GzipTestArchiveBuilder.CreateDamaged();
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(broken, "broken.gz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(broken, "broken.gz"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -146,7 +146,7 @@ public sealed class GzipArchiveIndexTests
     {
         using var truncated = GzipTestArchiveBuilder.CreateTruncated("abc");
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(truncated, "broken.gz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(truncated, "broken.gz"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -157,7 +157,7 @@ public sealed class GzipArchiveIndexTests
     {
         using var archive = GzipTestArchiveBuilder.CreateUnsupportedMethod("abc");
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -167,7 +167,7 @@ public sealed class GzipArchiveIndexTests
     public async Task GetWorkItemsAsync_EntryOverLimit_IsSkipped()
     {
         using var archive = GzipTestArchiveBuilder.Create(new string('x', 64), "large.txt");
-        var plugin = new ArchivesIndexPlugin(TestTemporaryFiles.Instance, new ArchiveIndexLimits(MaxEntryBytes: 8));
+        var plugin = new ArchivesIndexPlugin(new ArchiveIndexLimits(MaxEntryBytes: 8));
 
         var set = await plugin.GetWorkItemsAsync(RequestFor(archive, "sample.gz"));
 
@@ -180,7 +180,7 @@ public sealed class GzipArchiveIndexTests
     {
         using var archive = GzipTestArchiveBuilder.Create("abc", "catalog.tar");
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "catalog.tar.gz"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "catalog.tar.gz"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -191,7 +191,7 @@ public sealed class GzipArchiveIndexTests
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("plain text"));
 
-        var set = await new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
+        var set = await new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(stream, "notes.txt"));
 
         Assert.Empty(set.Items);
         await set.DisposeAsync();
@@ -205,7 +205,7 @@ public sealed class GzipArchiveIndexTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ArchivesIndexPlugin(TestTemporaryFiles.Instance).GetWorkItemsAsync(RequestFor(archive, "sample.gz"), cancellation.Token));
+            new ArchivesIndexPlugin().GetWorkItemsAsync(RequestFor(archive, "sample.gz"), cancellation.Token));
     }
 
 
